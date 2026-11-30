@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.12.0 · 2026-12-01 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.13.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -180,6 +180,9 @@ body.editor #bedienung{display:none}
 .hinweis{font-size:13px;color:#8a857c;line-height:1.5;margin-top:8px}
 #installHinweis{display:none}
 
+/* quer: Kameraloch am linken Rand – Wettersymbol ca. 2 mm einrücken */
+@media (orientation:landscape){ .slot[data-p$="l"] .w-icon{margin-left:13px} }
+
 /* Hochkant: feste Reihenfolge von oben nach unten, die 3×3-Felder gelten nur quer */
 @media (orientation:portrait){
   #buehne{display:flex;flex-direction:column;align-items:center;justify-content:space-between;
@@ -228,13 +231,15 @@ body.editor #bedienung{display:none}
     <h2>Nachttisch-Dashboard</h2>
     <div class="ver" id="version"></div>
 
+    <div class="p-zeile"><span><b>Urlaub</b> (nur Uhr und Wetter)</span><input type="checkbox" id="eUrlaub" aria-label="Urlaub"></div>
+
     <h3>Module</h3>
     <div id="modulListe"></div>
     <div class="knoepfe">
       <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
       <button class="knopf" id="standardKnopf">Standard-Layout</button>
     </div>
-    <p class="hinweis">Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner. Hochkant ist die Reihenfolge fest; die Größe wird je Ausrichtung getrennt gespeichert.</p>
+    <p class="hinweis">Der Akku erscheint unter 30 von selbst. Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner. Hochkant ist die Reihenfolge fest; die Größe wird je Ausrichtung getrennt gespeichert.</p>
 
     <h3>Modi</h3>
     <p class="hinweis" id="nachtInfo"></p>
@@ -282,7 +287,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.12.0 · 01.12.2026',
+  version: '0.13.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -296,7 +301,7 @@ const CONFIG = {
   // pos: o|m|u (oben, Mitte, unten) + l|m|r (links, Mitte, rechts)  ·  nacht: bleibt nachts sichtbar
   module: [
     { modul: 'uhr',     name: 'Uhrzeit & Datum', an: true,  pos: 'or', nacht: true,  optionen: { sekunden: false } },
-    { modul: 'akku',    name: 'Akku',            an: true,  pos: 'ol', nacht: false, optionen: { warnUnter: 15 } },
+    { modul: 'akku',    name: 'Akku immer zeigen', an: false, pos: 'ol', nacht: false, autoUnter: 30, optionen: { warnUnter: 15 } },   // unter 30 erscheint er von selbst
     { modul: 'wetter',  name: 'Wetter',          an: true,  pos: 'ol', nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
     { modul: 'termine', name: 'Termine',         an: true,  pos: 'ur', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
     { modul: 'abfahrt', name: 'Losfahren / Aufstehen', an: true, pos: 'ul', nacht: false, optionen: {
@@ -305,6 +310,9 @@ const CONFIG = {
         aufstehenAb: '19:00' } },                          // ab dann „Aufstehen in …“
     { modul: 'fahrzeit', name: 'Fahrzeit mit Stau', an: true, pos: 'ul', nacht: false, optionen: { stauAbMin: 5, dichtAbMin: 15 } },
   ],
+
+  // Urlaubs-Schalter im Zahnrad: diese Module sind dann an, alle anderen erst nach Antippen
+  urlaub: { module: ['uhr', 'wetter'] },
 
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
@@ -333,7 +341,7 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false,
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false, urlaub:false, urlaubAn:{},
   strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
@@ -351,7 +359,12 @@ const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
 const modus       = () => EINST.modus || CONFIG.nacht.standardModus;
 const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
-const lage = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
+const lageNormal = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
+/* Ein/Aus im Urlaub: eigene Liste, das normale Layout bleibt unberührt */
+const imUrlaubAn = m => EINST.urlaubAn[m.modul] ?? CONFIG.urlaub.module.includes(m.modul);
+const lage = m => { const l = lageNormal(m); if (EINST.urlaub) l.an = imUrlaubAn(m); return l; };
+/* sichtbar = eingeschaltet oder (Akku) Stand unter der Schwelle */
+const sichtbar = m => lage(m).an || (!!m.autoUnter && STROM.akku !== null && STROM.akku * 100 < m.autoUnter);
 const quer = () => innerWidth > innerHeight;
 const massFeld = () => quer() ? 's' : 'sh';        // Größe quer / hochkant getrennt
 const imEditor = () => document.body.classList.contains('editor');
@@ -721,11 +734,11 @@ function baueLayout(){
 function platziereModule(){
   for (const x of instanzen) {
     const l = lage(x.def);
-    x.el.hidden = !l.an;
+    x.el.hidden = !sichtbar(x.def);
     x.el.style.setProperty('--s', l[massFeld()]);
     $(`.slot[data-p="${FELDER.includes(l.pos) ? l.pos : x.def.pos}"]`).appendChild(x.el);
   }
-  const belegt = new Set(instanzen.filter(x => lage(x.def).an).map(x => lage(x.def).pos));
+  const belegt = new Set(instanzen.filter(x => sichtbar(x.def)).map(x => lage(x.def).pos));
   $('#leiste').dataset.p = ['ul','ml','um'].find(p => !belegt.has(p)) || 'mm';
 }
 function zeichneAlles(){
@@ -736,6 +749,7 @@ function zeichneAlles(){
     catch(e) { console.error(x.def.modul, e); html = ''; }
     if (!html && imEditor()) html = `<div class="platzhalter">${esc(x.def.name)}</div>`;
     if (html !== x.html) { x.el.innerHTML = html; x.html = html; }   // nur bei Änderung neu zeichnen
+    x.el.hidden = !sichtbar(x.def);
   }
   pruefeNacht();
   passeUhr();
@@ -936,6 +950,7 @@ function oeffnePanel(){
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eAbw').checked = EINST.abwTest;
   $('#eStrom').checked = stromAn();
+  $('#eUrlaub').checked = EINST.urlaub;
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
@@ -954,13 +969,24 @@ function zeigeModulListe(an){
 }
 /* merkt nur, was vom Standard abweicht – so greifen spätere Änderungen am Standard-Layout */
 function setzeLage(id, neu){
-  const m = CONFIG.module.find(x => x.modul === id), l = Object.assign(lage(m), neu), ab = {};
+  const m = CONFIG.module.find(x => x.modul === id);
+  if (EINST.urlaub && 'an' in neu) {
+    if (neu.an === CONFIG.urlaub.module.includes(id)) delete EINST.urlaubAn[id]; else EINST.urlaubAn[id] = neu.an;
+    neu = Object.assign({}, neu); delete neu.an;
+  }
+  const l = Object.assign(lageNormal(m), neu), ab = {};
   if (l.an !== m.an) ab.an = l.an;
   if (l.pos !== m.pos) ab.pos = l.pos;
   if (l.s !== 1) ab.s = l.s;
   if (l.sh !== 1) ab.sh = l.sh;
   if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
 }
+/* Urlaub umschalten: die Modul-Haken zeigen sofort den passenden Stand */
+$('#eUrlaub').addEventListener('change', e => {
+  const u = e.target.checked;
+  zeigeModulListe(CONFIG.module.map(m => !u ? lageNormal(m).an
+    : EINST.urlaub ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
+});
 function uebernehmen(){
   EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
   const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
@@ -970,13 +996,18 @@ function uebernehmen(){
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
+  const u = $('#eUrlaub').checked;
+  if (u !== EINST.urlaub) { EINST.urlaub = u; EINST.urlaubAn = {}; }     // neuer Urlaub startet mit Uhr + Wetter
   document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');
   platziereModule(); pixelShift(); holeTermine(); holeFahrt(); zeichneAlles();
 }
 $('#speichern').addEventListener('click', uebernehmen);
-$('#standardKnopf').addEventListener('click', () => { EINST.layout = {}; zeigeModulListe(CONFIG.module.map(m => m.an)); });
+$('#standardKnopf').addEventListener('click', () => {
+  EINST.layout = {}; EINST.urlaubAn = {};
+  zeigeModulListe(CONFIG.module.map(m => $('#eUrlaub').checked ? CONFIG.urlaub.module.includes(m.modul) : m.an));
+});
 
 /* ---------- Editor-Modus (Drag & Drop) ---------- */
 $('#editorKnopf').addEventListener('click', () => {
@@ -989,7 +1020,7 @@ $('#editorFertig').addEventListener('click', () => {
   finger.clear(); zugEnde(); document.body.classList.remove('editor'); zeichneAlles(); pixelShift(); holeFahrt();
 });
 $('#editorStandard').addEventListener('click', () => {
-  EINST.layout = {}; schreibEinst(EINST); platziereModule(); zeichneAlles();
+  EINST.layout = {}; EINST.urlaubAn = {}; schreibEinst(EINST); platziereModule(); zeichneAlles();
 });
 const feldBei = (x, y) => 'omu'[Math.min(2, Math.max(0, Math.floor(y / innerHeight * 3)))]
                         + 'lmr'[Math.min(2, Math.max(0, Math.floor(x / innerWidth * 3)))];

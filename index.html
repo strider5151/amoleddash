@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.7.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.8.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -36,7 +36,7 @@ body.zeiger{cursor:default}
   transition:transform 3s ease-in-out}
 .region{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0}
 .region[data-r="links"]{grid-area:links;justify-content:space-between}   /* Uhr oben, Wetter unten */
-.region[data-r="rechts"]{grid-area:rechts;justify-content:center}
+.region[data-r="rechts"]{grid-area:rechts;justify-content:flex-start}    /* Termine oben rechts */
 @media (orientation:portrait){
   #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center}
 }
@@ -44,9 +44,10 @@ body.zeiger{cursor:default}
 .modul:empty{display:none}
 
 /* Uhr */
-.uhr-zeit{font-weight:200;font-size:clamp(72px,30vmin,260px);line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
+/* Größe von Uhr und Datum setzt passeUhr(): Uhr so groß wie möglich, Datum gleich breit */
+.uhr-zeit{font-weight:200;font-size:30vmin;width:max-content;white-space:nowrap;line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
 .uhr-zeit .sek{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.15em}
-.uhr-datum{margin-top:.7vmin;font-size:clamp(16px,5.4vmin,40px);color:var(--dim);font-weight:400;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.uhr-datum{margin-top:.5vmin;font-size:5.4vmin;width:max-content;white-space:nowrap;line-height:1;color:var(--dim);font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* Abfahrt */
 .abf{border-left:3px solid var(--akzent);padding:4px 0 4px 14px}
@@ -63,22 +64,26 @@ body.zeiger{cursor:default}
 .w-jetzt{display:flex;align-items:center;gap:2.4vmin}
 .w-icon{width:clamp(56px,21vmin,170px);height:auto;flex:none}
 .w-temp{font-size:clamp(56px,22vmin,180px);font-weight:200;line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.w-frost{width:clamp(22px,7.5vmin,60px);height:auto;align-self:flex-start;margin-top:1vmin;flex:none}
-.w-daten{display:flex;flex-direction:column;gap:.4vmin;font-size:clamp(14px,4.6vmin,34px);font-variant-numeric:tabular-nums;margin-left:1vmin}
+.w-grad{display:flex;flex-direction:column;align-items:center;gap:1vmin;align-self:flex-start;margin-left:-1.4vmin;flex:none}   /* ° oben, Frost darunter */
+.w-grad span{font-size:clamp(48px,17vmin,140px);font-weight:200;line-height:.8;height:.5em}
+.w-frost{width:clamp(22px,8vmin,64px);height:auto}
+.w-daten{display:flex;flex-direction:column;gap:.6vmin;font-size:clamp(15px,5.4vmin,40px);font-variant-numeric:tabular-nums;margin-left:1.6vmin;white-space:nowrap}
 .w-min{color:#6fb1ff}
 .w-max{color:#f5c542}
 .w-feucht{color:var(--dim)}
-.w-std{display:flex;gap:1vmin;margin-top:2.6vmin;max-width:100%}
-.w-std div{flex:1;text-align:center;font-size:clamp(11px,3.3vmin,22px);color:var(--dim);min-width:0}
-.w-std svg{width:clamp(22px,7vmin,52px);height:auto;display:block;margin:.6vmin auto .4vmin}
-.w-std .t{color:var(--text);font-size:1.15em}
+.w-std{display:flex;gap:1vmin;margin-top:1.8vmin;max-width:100%}
+.w-std div{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:1vmin;font-size:clamp(12px,3.5vmin,24px);color:var(--dim);min-width:0;line-height:1.2}
+.w-std small{flex-basis:100%;text-align:center;font-size:1em}
+.w-std svg{width:clamp(24px,8vmin,58px);height:auto}
+.w-std .t{color:var(--text);font-size:1.4em}
 
 /* Termine: ohne Überschriften, der nächste groß */
-.t-liste{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4vmin;row-gap:2.2vmin;align-items:baseline}
-.t-titel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300;font-size:clamp(15px,5.2vmin,40px);color:var(--dim)}
-.t-zeit{font-variant-numeric:tabular-nums;text-align:right;font-size:clamp(15px,5.2vmin,40px);color:var(--dim);white-space:nowrap}
-.t-zeit small{font-size:.62em;letter-spacing:.08em;color:var(--faint);margin-right:.5em}
-.t-titel.erster,.t-zeit.erster{font-size:clamp(20px,8.4vmin,64px);color:var(--text)}
+.t-liste{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3.4vmin;row-gap:1.6vmin;align-items:baseline}
+.t-titel,.t-zeit{font-size:clamp(18px,7.6vmin,58px);line-height:1.35;color:var(--dim);white-space:nowrap}
+.t-titel{overflow:hidden;text-overflow:ellipsis;font-weight:300}
+.t-zeit{font-variant-numeric:tabular-nums;text-align:right}
+.t-zeit small{font-size:.5em;letter-spacing:.08em;color:var(--faint);margin-right:.5em}
+.t-titel.erster{color:var(--text)}
 .t-zeit.erster{color:var(--akzent)}
 .t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
@@ -178,7 +183,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.7.0 · 30.11.2026',
+  version: '0.8.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -193,7 +198,7 @@ const CONFIG = {
   // { modul: 'abfahrt', region: 'links', nacht: false, optionen: { vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'] } },
   module: [
     { modul: 'uhr',     region: 'links',  nacht: true,  optionen: { sekunden: false } },
-    { modul: 'wetter',  region: 'links',  nacht: false, optionen: { stunden: 6, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
+    { modul: 'wetter',  region: 'links',  nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
     { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
   ],
 
@@ -395,7 +400,7 @@ const MODULE = {
       const d = new Date();
       const sek = EINST.sek === null ? opt.sekunden : EINST.sek;
       return `<div class="uhr-zeit">${hm(d)}${sek ? `<span class="sek">${zwei(d.getSeconds())}</span>` : ''}</div>
-        <div class="uhr-datum">${TAGE[d.getDay()].slice(0, 2).toUpperCase()} - ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}</div>`;
+        <div class="uhr-datum">${TAGE[d.getDay()].slice(0, 2).toUpperCase()} - ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.</div>`;
     }
   },
 
@@ -437,15 +442,15 @@ const MODULE = {
       let std = '';
       for (let k = 1; k <= opt.stunden; k++) {
         const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
-        std += `<div>${h.time[i].slice(11, 13)} Uhr${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
+        std += `<div><small>${h.time[i].slice(11, 13)} Uhr</small>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
           <span class="t">${Math.round(h.temperature_2m[i])}°</span></div>`;
       }
       return `<div class="w-jetzt">
           ${wetterIcon(c.weather_code, c.is_day, { klasse: 'w-icon', golden, zeit: n })}
-          <div class="w-temp">${temp}°</div>${frost}
+          <div class="w-temp">${temp}</div>
+          <div class="w-grad"><span>°</span>${frost}</div>
           <div class="w-daten">
-            <span class="w-max">↑ ${Math.round(d.temperature_2m_max[di])}°</span>
-            <span class="w-min">↓ ${Math.round(d.temperature_2m_min[di])}°</span>
+            <span><span class="w-min">${Math.round(d.temperature_2m_min[di])}°</span> <span class="w-feucht">/</span> <span class="w-max">${Math.round(d.temperature_2m_max[di])}°</span></span>
             <span class="w-feucht">${Math.round(c.relative_humidity_2m)} %</span>
           </div>
         </div>
@@ -498,10 +503,33 @@ function zeichneAlles(){
     if (html !== x.html) { x.el.innerHTML = html; x.html = html; }   // nur bei Änderung neu zeichnen
   }
   pruefeNacht();
+  passeUhr();
   const info = Object.values(DATEN.fehler);
   if (STROM.laedt === false && STROM.akku !== null) info.push(`Akku ${Math.round(STROM.akku * 100)} %`);
   $('#status').textContent = info.join(' · ');
 }
+
+/* Uhr so groß wie möglich (Spaltenbreite bzw. Bildschirmhöhe), Datum exakt gleich breit */
+let uhrStand = '';
+function passeUhr(){
+  const z = $('.uhr-zeit'), d = $('.uhr-datum');
+  if (!z || !d) return;
+  const nacht = document.body.classList.contains('nacht');
+  const spalte = z.closest('.region').clientWidth;
+  // nur neu messen, wenn sich etwas geändert hat (der Text wird dabei neu erzeugt → style ist leer)
+  const stand = [nacht, innerWidth, innerHeight, spalte, z.textContent].join('|');
+  if (stand === uhrStand && (nacht || z.style.fontSize)) return;
+  uhrStand = stand;
+  z.style.fontSize = d.style.fontSize = '';
+  if (nacht) return;                                   // Nachtuhr regelt das CSS
+  z.style.fontSize = '100px';
+  const hoehe = innerHeight * (innerWidth > innerHeight ? 0.42 : 0.22);
+  z.style.fontSize = Math.min(100 * spalte / z.offsetWidth, hoehe) + 'px';
+  d.style.fontSize = '100px';
+  // Sperrung am letzten Zeichen herausrechnen, damit die sichtbaren Kanten bündig sind
+  d.style.fontSize = (100 * z.offsetWidth / (d.offsetWidth - 4)) + 'px';
+}
+addEventListener('resize', () => zeichneAlles());
 
 /* =====================================================================
    Automatik: Strom weg → Dashboard aus, Strom da → Dashboard an

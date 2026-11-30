@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.4.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.5.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -175,7 +175,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.4.0 · 30.11.2026',
+  version: '0.5.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -198,9 +198,11 @@ const CONFIG = {
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 14 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
-    von: '22:30', bis: '06:15',
+    von: '22:30',
+    endeBeiTermin: ['Morgen Routine'],   // Nacht endet, wenn dieser Termin beginnt
+    bis: '06:15',              // Ersatz, wenn es am Morgen keinen solchen Termin gibt
     helligkeit: 0.45,          // 1 = normal, 0.3 = sehr dunkel (schwarzes Overlay)
-    abfahrtWeckt: 60,          // Minuten vor einer Abfahrt endet der Nachtmodus automatisch
+    abfahrtWeckt: 60,          // ohne Routine-Termin: so viele Minuten vor einer Abfahrt endet die Nacht
   },
   wetterAktualisierenMin: 15,
 
@@ -504,17 +506,45 @@ function pixelShift(){
   b.style.transform = `translate(${r()}px, ${r()}px)`;
 }
 
+/* Ende der aktuellen Nacht: Beginn des Routine-Termins (z. B. „Morgen Routine“),
+   sonst die feste Zeit CONFIG.nacht.bis. Die Routine wird gemerkt, weil sie nach
+   ihrem Ende nicht mehr in den Kalenderdaten steht. */
+const ROUTINE_SPEICHER = 'opd.routine.v1';
+let routineMemo = null;
+function morgenDerNacht(n){
+  const m = new Date(n); if (n.getHours() >= 12) m.setDate(m.getDate() + 1);
+  m.setHours(0, 0, 0, 0); return m;
+}
+function nachtEnde(n){
+  const morgen = morgenDerNacht(n), key = morgen.toDateString();
+  const titel = (CONFIG.nacht.endeBeiTermin || []).map(s => s.toLowerCase());
+  const t = (DATEN.termine || []).find(x => !x.ganztag && titel.includes(String(x.titel).toLowerCase())
+    && gleicherTag(new Date(x.start), morgen) && new Date(x.start).getHours() < 12);
+  if (routineMemo === null) {
+    try { routineMemo = JSON.parse(localStorage.getItem(ROUTINE_SPEICHER)) || {}; } catch(e) { routineMemo = {}; }
+  }
+  if (t && routineMemo[key] !== t.start) {
+    routineMemo = { [key]: t.start };
+    try { localStorage.setItem(ROUTINE_SPEICHER, JSON.stringify(routineMemo)); } catch(e) {}
+  }
+  const gemerkt = routineMemo;
+  if (gemerkt[key]) return { zeit: new Date(gemerkt[key]), routine: true };
+  const e = new Date(morgen), b = minDesTages(CONFIG.nacht.bis);
+  e.setHours(Math.floor(b / 60), b % 60); return { zeit: e, routine: false };
+}
+function nachtStart(n){
+  const s = morgenDerNacht(n), a = minDesTages(CONFIG.nacht.von);
+  if (a >= 12 * 60) s.setDate(s.getDate() - 1);
+  s.setHours(Math.floor(a / 60), a % 60); return s;
+}
 function istNacht(){
   if (EINST.nachtTest) return true;
-  const { von, bis, abfahrtWeckt } = CONFIG.nacht;
-  const n = new Date(), jetzt = n.getHours() * 60 + n.getMinutes();
-  const a = minDesTages(von), b = minDesTages(bis);
-  const nacht = a < b ? (jetzt >= a && jetzt < b) : (jetzt >= a || jetzt < b);
-  if (!nacht) return false;
-  const abf = CONFIG.module.find(m => m.modul === 'abfahrt');
-  if (abf) {
-    const x = naechsteAbfahrt(abf.optionen);
-    if (x && x.abfahrt - Date.now() < abfahrtWeckt * 60000) return false;
+  const n = new Date(), ende = nachtEnde(n);
+  if (n < nachtStart(n) || n >= ende.zeit) return false;
+  if (!ende.routine) {   // ohne Routine-Termin: Abfahrt weckt als Sicherheit
+    const abf = CONFIG.module.find(m => m.modul === 'abfahrt');
+    const x = abf && naechsteAbfahrt(abf.optionen);
+    if (x && x.abfahrt - Date.now() < CONFIG.nacht.abfahrtWeckt * 60000) return false;
   }
   return true;
 }
@@ -568,7 +598,10 @@ function oeffnePanel(){
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
-  $('#nachtInfo').textContent = `Nachtmodus ${CONFIG.nacht.von}–${CONFIG.nacht.bis}: nur große Uhr, gedimmt. Endet ${CONFIG.nacht.abfahrtWeckt} Min vor einer Abfahrt.`;
+  const ne = nachtEnde(new Date());
+  $('#nachtInfo').textContent = `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
+    + `${gleicherTag(ne.zeit, new Date()) ? 'heute' : 'morgen'} um ${hm(ne.zeit)} `
+    + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);

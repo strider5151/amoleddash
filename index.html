@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.2.0 · 2026-11-30 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nachttisch</title>
+<style>
+:root{
+  --bg:#000;
+  --text:#e9e4da;
+  --dim:#8a857c;
+  --faint:#4a4740;
+  --akzent:#f0b46a;
+  --warn:#ff9d4d;
+  --alarm:#ff5d4d;
+  --ok:#8fc9a0;
+  --linie:#1c1b19;
+  --panel:#111110;
+  --schrift:"Segoe UI Variable","Roboto Flex","Roboto",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--schrift);
+  overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{cursor:none}
+body.zeiger{cursor:default}
+
+/* Bühne mit Pixel-Shift */
+#buehne{position:fixed;inset:0;
+  padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+  display:grid;gap:18px 34px;grid-template-columns:1.1fr 1fr;grid-template-areas:"links rechts";
+  transition:transform 3s ease-in-out}
+.region{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0}
+.region[data-r="links"]{grid-area:links;justify-content:center}
+.region[data-r="rechts"]{grid-area:rechts;justify-content:center}
+@media (orientation:portrait){
+  #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center}
+}
+.modul{min-width:0}
+.modul:empty{display:none}
+
+/* Uhr */
+.uhr-zeit{font-weight:200;font-size:clamp(64px,19vmin,190px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.uhr-zeit .sek{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.15em}
+.uhr-datum{margin-top:10px;font-size:clamp(17px,4.6vmin,32px);color:var(--dim);font-weight:300}
+
+/* Abfahrt */
+.abf{border-left:3px solid var(--akzent);padding:4px 0 4px 14px}
+.abf.bald{border-color:var(--warn)}
+.abf.jetzt{border-color:var(--alarm)}
+.abf-label{font-size:clamp(12px,2.9vmin,16px);color:var(--dim);text-transform:uppercase;letter-spacing:.12em}
+.abf-haupt{font-size:clamp(26px,7.6vmin,58px);font-weight:300;line-height:1.1;margin-top:2px}
+.abf-haupt b{font-weight:500;color:var(--akzent)}
+.abf.bald .abf-haupt b{color:var(--warn)}
+.abf.jetzt .abf-haupt b{color:var(--alarm)}
+.abf-sub{font-size:clamp(13px,3.4vmin,19px);color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Wetter */
+.w-jetzt{display:flex;align-items:center;gap:16px}
+.w-jetzt svg{width:clamp(44px,12vmin,86px);height:auto;color:var(--akzent);flex:none}
+.w-temp{font-size:clamp(40px,12vmin,92px);font-weight:200;line-height:1}
+.w-info{font-size:clamp(13px,3.3vmin,18px);color:var(--dim);line-height:1.45}
+.w-info b{color:var(--text);font-weight:400}
+.w-std{display:flex;gap:6px;margin-top:14px;justify-content:space-between}
+.w-std div{flex:1;text-align:center;font-size:clamp(12px,3vmin,16px);color:var(--dim)}
+.w-std svg{width:clamp(20px,5.4vmin,30px);height:auto;display:block;margin:5px auto;color:var(--text)}
+.w-std .t{color:var(--text);font-size:1.12em}
+.w-std .r{color:#7fb2e5;font-size:.9em;min-height:1.2em}
+
+/* Termine */
+.t-liste{display:flex;flex-direction:column;gap:7px}
+.t-kopf{font-size:clamp(12px,2.9vmin,16px);color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin:4px 0 2px}
+.t-zeile{display:flex;gap:14px;font-size:clamp(14px,3.7vmin,21px);align-items:baseline;min-width:0}
+.t-zeit{color:var(--akzent);font-variant-numeric:tabular-nums;flex:none;width:3.2em}
+.t-titel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300}
+.t-leer{color:var(--faint);font-size:clamp(14px,3.5vmin,19px)}
+
+/* Statuspunkt (nur bei Fehlern sichtbar) */
+#status{position:fixed;bottom:10px;left:50%;font-size:12px;color:var(--faint);transform:translateX(-50%);pointer-events:none}
+
+/* Nacht */
+#dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
+body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
+body.nacht .modul[data-nacht="aus"]{display:none}
+body.nacht .uhr-zeit{font-size:clamp(70px,24vmin,230px)}
+body.nacht #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center;justify-items:center;text-align:center}
+body.nacht .region{align-items:center}
+
+/* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
+body.abwesend #buehne,body.abwesend #status{visibility:hidden}
+
+/* Zahnrad: nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
+#zahnrad{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  width:48px;height:48px;border-radius:50%;border:0;background:#141412;color:var(--dim);
+  display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
+body.zeiger #zahnrad{opacity:1;pointer-events:auto}
+#zahnrad svg{width:24px;height:24px}
+
+/* Einstellungen */
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;z-index:10;overflow:auto;cursor:default}
+#panel.offen{display:block}
+.p-box{max-width:560px;margin:max(16px,env(safe-area-inset-top)) auto 16px;background:var(--panel);border:1px solid var(--linie);
+  border-radius:16px;padding:20px 18px;color:#e9e4da;width:calc(100% - 32px)}
+.p-box h2{font-size:20px;font-weight:500;margin-bottom:4px}
+.p-box .ver{font-size:13px;color:#8a857c;margin-bottom:14px}
+.p-box h3{font-size:13px;color:#8a857c;text-transform:uppercase;letter-spacing:.1em;margin:18px 0 8px}
+.p-box label{display:block;font-size:14px;margin:10px 0 4px;color:#c9c3b8}
+.p-box input[type=text],.p-box input[type=password]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px}
+.p-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.p-zeile input[type=checkbox]{width:24px;height:24px;accent-color:#f0b46a}
+.knopf{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2a2925;background:#1b1a17;color:#e9e4da;font-size:15px;cursor:pointer}
+.knopf.haupt{background:#f0b46a;color:#1a1204;border-color:#f0b46a;font-weight:600}
+.knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.hinweis{font-size:13px;color:#8a857c;line-height:1.5;margin-top:8px}
+#installHinweis{display:none}
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="region" data-r="links"></div>
+  <div class="region" data-r="rechts"></div>
+</div>
+<div id="status"></div>
+<div id="dimmer"></div>
+
+<button id="zahnrad" aria-label="Einstellungen">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
+
+<div id="panel" role="dialog" aria-label="Einstellungen">
+  <div class="p-box">
+    <h2>Nachttisch-Dashboard</h2>
+    <div class="ver" id="version"></div>
+
+    <h3>Google Kalender</h3>
+    <label for="eUrl">Apps-Script-Adresse (…/exec)</label>
+    <input type="text" id="eUrl" placeholder="leer = Demo-Termine" autocomplete="off" spellcheck="false">
+    <label for="eToken">Token</label>
+    <input type="password" id="eToken" autocomplete="off">
+    <p class="hinweis">Einrichtung steht in <i>apps-script.gs</i>. Ohne Adresse zeigt die Seite Demo-Termine.</p>
+
+    <h3>Anzeige</h3>
+    <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
+    <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
+    <div class="p-zeile"><span>Nachtmodus erzwingen (Test)</span><input type="checkbox" id="eNacht"></div>
+    <p class="hinweis" id="nachtInfo"></p>
+
+    <h3>Strom-Automatik</h3>
+    <div class="p-zeile"><span>Abwesend simulieren (Test)</span><input type="checkbox" id="eAbw"></div>
+    <p class="hinweis" id="stromInfo"></p>
+
+    <h3>Als App speichern</h3>
+    <div class="knoepfe">
+      <button class="knopf haupt" id="installKnopf">Als App speichern</button>
+      <button class="knopf" id="vollbildKnopf">Vollbild</button>
+    </div>
+    <p class="hinweis" id="installHinweis"></p>
+
+    <div class="knoepfe" style="margin-top:22px">
+      <button class="knopf haupt" id="speichern">Speichern &amp; schließen</button>
+      <button class="knopf" id="schliessen">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CONFIG – alles, was du selbst anpassen willst
+   ===================================================================== */
+const CONFIG = {
+  version: '0.2.0 · 30.11.2026',
+  ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
+
+  // Google-Kalender über dein Apps Script (siehe apps-script.gs).
+  // Kann auch im Zahnrad-Menü eingetragen werden (wird dann im Browser gespeichert).
+  kalender: { url: '', token: '', aktualisierenMin: 5 },
+
+  // Module wie beim MagicMirror: Reihenfolge = Reihenfolge in der Region.
+  // region: 'links' | 'rechts'   ·   nacht: true = bleibt im Nachtmodus sichtbar
+  module: [
+    { modul: 'uhr',     region: 'links',  nacht: true,  optionen: { sekunden: false } },
+    { modul: 'abfahrt', region: 'links',  nacht: true,  optionen: { vorlaufStunden: 14, pufferMin: 10,
+        titel: ['Zur Arbeit fahren'] } },           // Termine mit diesem Titel = Abfahrtszeit selbst
+    { modul: 'wetter',  region: 'rechts', nacht: false, optionen: { stunden: 5, schritt: 3 } },
+    { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 5,
+        ausblenden: ['Morgen Routine', 'Schlafen gehen!', 'Zur Arbeit fahren'] } },
+  ],
+
+  // OLED-Schutz
+  pixelShift: { an: true, sekunden: 90, maxPx: 4 },
+  nacht: {
+    von: '22:30', bis: '06:15',
+    helligkeit: 0.45,          // 1 = normal, 0.3 = sehr dunkel (schwarzes Overlay)
+    abfahrtWeckt: 60,          // Minuten vor einer Abfahrt endet der Nachtmodus automatisch
+  },
+  wetterAktualisierenMin: 15,
+
+  // Automatik: Ladekabel ab (Strom zu Hause aus) = du bist weg
+  strom: {
+    an: true,
+    schwarzNachMin: 2,         // so lange nach Stromverlust bis zum Abschalten
+    spickenSek: 30,            // Antippen zeigt das Dashboard kurz wieder an
+    bildschirmAus: true,       // in Fully Kiosk (JavaScript-Schnittstelle an): Display wirklich aus
+  },
+};
+
+/* ---------- Einstellungen aus dem Zahnrad-Menü (localStorage) ---------- */
+const SPEICHER = 'opd.einst.v1';
+function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
+function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false }, ladeEinst());
+const kalUrl   = () => EINST.url   || CONFIG.kalender.url;
+const kalToken = () => EINST.token || CONFIG.kalender.token;
+const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
+
+/* ---------- Hilfen ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const zwei = n => String(n).padStart(2, '0');
+const hm = d => zwei(d.getHours()) + ':' + zwei(d.getMinutes());
+const minDesTages = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const gleicherTag = (a, b) => a.toDateString() === b.toDateString();
+const TAGE = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+/* ---------- Wetter-Icons ---------- */
+const WOLKE = 'M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z';
+const ICON = {
+  sonne:   '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  mond:    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  teils:   '<circle cx="8" cy="8" r="3"/><path d="M8 2.5v1M2.5 8h1M4.1 4.1l.7.7M11.9 4.1l-.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 12.4 3.8 3.8 0 0 0 9 20z"/>',
+  wolke:   '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>',
+  regen:   `<path d="${WOLKE}"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>`,
+  schnee:  `<path d="${WOLKE}"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/>`,
+  gewitter:`<path d="${WOLKE}"/><path d="M13 16l-2 3h3l-2 3"/>`,
+  nebel:   '<path d="M4 9h16M3 13h18M5 17h14"/>',
+};
+function wmo(code, tag){
+  if (code === 0)  return ['Klar', tag ? 'sonne' : 'mond'];
+  if (code === 1)  return ['Überwiegend klar', tag ? 'sonne' : 'mond'];
+  if (code === 2)  return ['Teils bewölkt', tag ? 'teils' : 'wolke'];
+  if (code === 3)  return ['Bedeckt', 'wolke'];
+  if (code <= 48)  return ['Nebel', 'nebel'];
+  if (code <= 57)  return ['Nieselregen', 'regen'];
+  if (code <= 67)  return ['Regen', 'regen'];
+  if (code <= 77)  return ['Schnee', 'schnee'];
+  if (code <= 82)  return ['Regenschauer', 'regen'];
+  if (code <= 86)  return ['Schneeschauer', 'schnee'];
+  return ['Gewitter', 'gewitter'];
+}
+const svg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+
+/* =====================================================================
+   DATEN – werden von den Modulen gemeinsam genutzt
+   ===================================================================== */
+const DATEN = { wetter: null, termine: null, demo: false, fehler: {} };
+
+async function holeWetter(){
+  if (istAbwesend()) return;
+  const o = CONFIG.ort;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}`
+    + '&current=temperature_2m,apparent_temperature,weather_code,is_day'
+    + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'
+    + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max'
+    + `&timezone=${encodeURIComponent(o.tz)}&forecast_days=2`;
+  try {
+    const r = await fetch(u, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    DATEN.wetter = await r.json();
+    delete DATEN.fehler.wetter;
+  } catch(e) { DATEN.fehler.wetter = 'Wetter: ' + e.message; }
+  zeichneAlles();
+}
+
+function demoTermine(){
+  const j = new Date(), t = (tage, h, m) => { const d = new Date(j); d.setDate(d.getDate() + tage); d.setHours(h, m, 0, 0); return d; };
+  const bald = new Date(j.getTime() + 38 * 60000); bald.setSeconds(0, 0);
+  const iso = d => d.toISOString();
+  return [
+    { titel: 'Zur Arbeit fahren', start: iso(bald), ende: iso(new Date(bald.getTime() + 45 * 60000)) },
+    { titel: 'Meeting Showroom', start: iso(new Date(bald.getTime() + 75 * 60000)), ende: iso(new Date(bald.getTime() + 135 * 60000)), ort: 'Bonn' },
+    { titel: 'Zahnarzt', start: iso(t(1, 9, 30)), ende: iso(t(1, 10, 15)), ort: 'Rheinbach', fahrtMin: 14 },
+    { titel: 'Paket abholen', start: iso(t(1, 17, 0)), ende: iso(t(1, 17, 30)) },
+    { titel: 'Müll rausstellen', start: iso(t(1, 0, 0)), ende: iso(t(2, 0, 0)), ganztag: true },
+  ];
+}
+
+async function holeTermine(){
+  if (istAbwesend()) return;
+  const url = kalUrl();
+  if (!url) { DATEN.termine = demoTermine(); DATEN.demo = true; zeichneAlles(); return; }
+  try {
+    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(kalToken()), { cache: 'no-store' });
+    const j = await r.json();
+    if (j.fehler) throw new Error(j.fehler);
+    DATEN.termine = j.termine || []; DATEN.demo = false;
+    delete DATEN.fehler.kalender;
+  } catch(e) { DATEN.fehler.kalender = 'Kalender: ' + e.message; }
+  zeichneAlles();
+}
+
+/* Nächste Abfahrt aus den Terminen berechnen */
+function naechsteAbfahrt(opt){
+  if (!DATEN.termine) return null;
+  const jetzt = Date.now(), grenze = jetzt + opt.vorlaufStunden * 3600e3;
+  const titel = (opt.titel || []).map(s => s.toLowerCase());
+  let best = null;
+  for (const t of DATEN.termine) {
+    if (t.ganztag) continue;
+    const start = new Date(t.start).getTime();
+    let abfahrt = null, art;
+    if (titel.includes(String(t.titel).toLowerCase())) { abfahrt = start; art = 'titel'; }
+    else if (t.fahrtMin) { abfahrt = start - (t.fahrtMin + opt.pufferMin) * 60000; art = 'fahrt'; }
+    if (abfahrt === null || abfahrt < jetzt - 5 * 60000 || abfahrt > grenze) continue;
+    if (!best || abfahrt < best.abfahrt) best = { abfahrt, art, termin: t };
+  }
+  return best;
+}
+
+/* =====================================================================
+   MODULE – eigenes Modul: MODULE.name = { render(opt) { return html } }
+   ===================================================================== */
+const MODULE = {
+  uhr: {
+    render(opt){
+      const d = new Date();
+      const sek = EINST.sek === null ? opt.sekunden : EINST.sek;
+      return `<div class="uhr-zeit">${hm(d)}${sek ? `<span class="sek">${zwei(d.getSeconds())}</span>` : ''}</div>
+        <div class="uhr-datum">${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]}</div>`;
+    }
+  },
+
+  abfahrt: {
+    render(opt){
+      const a = naechsteAbfahrt(opt);
+      if (!a) return '';
+      const t = a.termin, rest = Math.round((a.abfahrt - Date.now()) / 60000);
+      const klasse = rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '';
+      const restText = rest <= 0 ? 'jetzt' : rest < 60 ? `in ${rest} Min` : `in ${Math.floor(rest / 60)} Std ${zwei(rest % 60)} Min`;
+      const tag = gleicherTag(new Date(a.abfahrt), new Date()) ? '' : 'Morgen ';
+      const sub = a.art === 'titel'
+        ? esc(t.titel)
+        : `${esc(t.titel)} · ${hm(new Date(t.start))} · ${t.fahrtMin} Min Fahrt`;
+      return `<div class="abf ${klasse}">
+        <div class="abf-label">Losfahren${DATEN.demo ? ' · Demo' : ''}</div>
+        <div class="abf-haupt">${tag}${hm(new Date(a.abfahrt))} · <b>${restText}</b></div>
+        <div class="abf-sub">${sub}</div></div>`;
+    }
+  },
+
+  wetter: {
+    render(opt){
+      const w = DATEN.wetter;
+      if (!w) return '';
+      const c = w.current, [text, ic] = wmo(c.weather_code, c.is_day);
+      const d = w.daily, h = w.hourly;
+      // Index der aktuellen Stunde (Zeiten kommen in Ortszeit)
+      const n = new Date();
+      const schluessel = `${n.getFullYear()}-${zwei(n.getMonth()+1)}-${zwei(n.getDate())}T${zwei(n.getHours())}:00`;
+      let i0 = h.time.indexOf(schluessel); if (i0 < 0) i0 = 0;
+      let std = '';
+      for (let k = 1; k <= opt.stunden; k++) {
+        const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
+        const regen = h.precipitation_probability[i];
+        std += `<div>${h.time[i].slice(11, 13)} Uhr${svg(wmo(h.weather_code[i], h.is_day[i])[1])}
+          <span class="t">${Math.round(h.temperature_2m[i])}°</span><div class="r">${regen >= 20 ? regen + ' %' : ''}</div></div>`;
+      }
+      return `<div class="w-jetzt">${svg(ic)}<div class="w-temp">${Math.round(c.temperature_2m)}°</div>
+        <div class="w-info"><b>${text}</b><br>gefühlt ${Math.round(c.apparent_temperature)}° · ${Math.round(d.temperature_2m_min[0])}° / ${Math.round(d.temperature_2m_max[0])}°<br>
+        ☀ ${d.sunrise[0].slice(11)} – ${d.sunset[0].slice(11)}</div></div>
+        <div class="w-std">${std}</div>`;
+    }
+  },
+
+  termine: {
+    render(opt){
+      if (!DATEN.termine) return '';
+      const jetzt = new Date(), aus = (opt.ausblenden || []).map(s => s.toLowerCase());
+      const liste = DATEN.termine
+        .filter(t => !aus.includes(String(t.titel).toLowerCase()))
+        .filter(t => new Date(t.ende || t.start) > jetzt)
+        .slice(0, opt.anzahl);
+      if (!liste.length) return `<div class="t-leer">Keine Termine in den nächsten Stunden</div>`;
+      let html = '<div class="t-liste">', letzterTag = '';
+      for (const t of liste) {
+        const s = new Date(t.start);
+        const tagName = gleicherTag(s, jetzt) ? 'Heute' : gleicherTag(s, new Date(jetzt.getTime() + 864e5)) ? 'Morgen' : TAGE[s.getDay()];
+        if (tagName !== letzterTag) { html += `<div class="t-kopf">${tagName}${DATEN.demo ? ' · Demo' : ''}</div>`; letzterTag = tagName; }
+        html += `<div class="t-zeile"><span class="t-zeit">${t.ganztag ? '—' : hm(s)}</span><span class="t-titel">${esc(t.titel)}</span></div>`;
+      }
+      return html + '</div>';
+    }
+  },
+};
+
+/* =====================================================================
+   Modul-Loader
+   ===================================================================== */
+const instanzen = [];
+function baueLayout(){
+  CONFIG.module.forEach((m, i) => {
+    if (!MODULE[m.modul]) { console.warn('Unbekanntes Modul:', m.modul); return; }
+    const el = document.createElement('section');
+    el.className = 'modul modul-' + m.modul;
+    el.dataset.nacht = m.nacht ? 'an' : 'aus';
+    document.querySelector(`.region[data-r="${m.region}"]`).appendChild(el);
+    instanzen.push({ el, def: m, html: null });
+  });
+}
+function zeichneAlles(){
+  if (pruefeStrom()) return;            // abwesend: nichts zeichnen
+  for (const x of instanzen) {
+    let html;
+    try { html = MODULE[x.def.modul].render(x.def.optionen || {}); }
+    catch(e) { console.error(x.def.modul, e); html = ''; }
+    if (html !== x.html) { x.el.innerHTML = html; x.html = html; }   // nur bei Änderung neu zeichnen
+  }
+  pruefeNacht();
+  const info = Object.values(DATEN.fehler);
+  if (STROM.laedt === false && STROM.akku !== null) info.push(`Akku ${Math.round(STROM.akku * 100)} %`);
+  $('#status').textContent = info.join(' · ');
+}
+
+/* =====================================================================
+   Automatik: Strom weg → Dashboard aus, Strom da → Dashboard an
+   ===================================================================== */
+const STROM = { laedt: null, akku: null, seit: Date.now(), spickenBis: 0, warAbwesend: false };
+
+async function stromStart(){
+  if (!CONFIG.strom.an) return;
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      const upd = () => stromStatus(b.charging, b.level);
+      b.addEventListener('chargingchange', upd); b.addEventListener('levelchange', upd);
+      upd(); return;
+    }
+  } catch(e) {}
+  // Ersatz: JavaScript-Schnittstelle von Fully Kiosk
+  if (window.fully && typeof fully.isPlugged === 'function') {
+    const upd = () => { try { stromStatus(!!fully.isPlugged(), fully.getBatteryLevel() / 100); } catch(e) {} };
+    upd(); setInterval(upd, 20000);
+  }
+}
+function stromStatus(laedt, akku){
+  STROM.akku = akku;
+  if (laedt === STROM.laedt) return;
+  STROM.laedt = laedt; STROM.seit = Date.now();
+  if (laedt) { STROM.spickenBis = 0; zeichneAlles(); holeWetter(); holeTermine(); }
+}
+function istAbwesend(){
+  if (Date.now() < STROM.spickenBis) return false;
+  if (EINST.abwTest) return true;
+  if (!CONFIG.strom.an || STROM.laedt !== false) return false;
+  return Date.now() - STROM.seit > CONFIG.strom.schwarzNachMin * 60000;
+}
+/* setzt den Zustand, gibt true zurück, wenn abwesend */
+function pruefeStrom(){
+  const abw = istAbwesend();
+  document.body.classList.toggle('abwesend', abw);
+  if (abw !== STROM.warAbwesend) {
+    STROM.warAbwesend = abw;
+    if (CONFIG.strom.bildschirmAus && window.fully) {
+      try { abw ? fully.turnScreenOff(true) : fully.turnScreenOn(); } catch(e) {}
+    }
+    if (!abw) { holeWetter(); holeTermine(); }
+  }
+  return abw;
+}
+
+/* =====================================================================
+   OLED-Schutz: Pixel-Shift + Nachtmodus
+   ===================================================================== */
+function pixelShift(){
+  const b = $('#buehne');
+  if (!pixelAn()) { b.style.transform = ''; return; }
+  const m = CONFIG.pixelShift.maxPx, r = () => Math.round((Math.random() * 2 - 1) * m);
+  b.style.transform = `translate(${r()}px, ${r()}px)`;
+}
+
+function istNacht(){
+  if (EINST.nachtTest) return true;
+  const { von, bis, abfahrtWeckt } = CONFIG.nacht;
+  const n = new Date(), jetzt = n.getHours() * 60 + n.getMinutes();
+  const a = minDesTages(von), b = minDesTages(bis);
+  const nacht = a < b ? (jetzt >= a && jetzt < b) : (jetzt >= a || jetzt < b);
+  if (!nacht) return false;
+  const abf = CONFIG.module.find(m => m.modul === 'abfahrt');
+  if (abf) {
+    const x = naechsteAbfahrt(abf.optionen);
+    if (x && x.abfahrt - Date.now() < abfahrtWeckt * 60000) return false;
+  }
+  return true;
+}
+function pruefeNacht(){
+  const n = istNacht();
+  document.body.classList.toggle('nacht', n);
+  $('#dimmer').style.opacity = n ? String(1 - CONFIG.nacht.helligkeit) : '0';
+}
+
+/* =====================================================================
+   Bildschirm wach halten, Vollbild, Zahnrad
+   ===================================================================== */
+let wakeLock = null;
+async function wachHalten(){
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } }
+  catch(e) { /* nur über https/localhost möglich */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); } });
+
+function vollbild(){
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+
+let zeigerTimer;
+document.addEventListener('pointerdown', e => {
+  wachHalten();
+  if (document.body.classList.contains('abwesend')) {   // kurz spicken
+    STROM.spickenBis = Date.now() + CONFIG.strom.spickenSek * 1000;
+    zeichneAlles(); return;
+  }
+  if ($('#panel').classList.contains('offen')) return;
+  if (e.target.closest('#zahnrad')) return;
+  document.body.classList.add('zeiger');
+  clearTimeout(zeigerTimer);
+  zeigerTimer = setTimeout(() => document.body.classList.remove('zeiger'), 5000);
+});
+document.addEventListener('mousemove', () => {
+  document.body.classList.add('zeiger');
+  clearTimeout(zeigerTimer);
+  zeigerTimer = setTimeout(() => document.body.classList.remove('zeiger'), 5000);
+});
+
+/* ---------- Einstellungs-Panel ---------- */
+function oeffnePanel(){
+  $('#eUrl').value = EINST.url; $('#eToken').value = EINST.token;
+  $('#ePixel').checked = pixelAn();
+  $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
+  $('#eNacht').checked = EINST.nachtTest;
+  $('#eAbw').checked = EINST.abwTest;
+  const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
+    : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
+  $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
+  $('#nachtInfo').textContent = `Nachtmodus ${CONFIG.nacht.von}–${CONFIG.nacht.bis}: nur Uhr und Abfahrt, gedimmt. Endet ${CONFIG.nacht.abfahrtWeckt} Min vor einer Abfahrt.`;
+  $('#panel').classList.add('offen');
+}
+$('#zahnrad').addEventListener('click', oeffnePanel);
+$('#schliessen').addEventListener('click', () => $('#panel').classList.remove('offen'));
+$('#speichern').addEventListener('click', () => {
+  EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
+  EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.nachtTest = $('#eNacht').checked;
+  EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
+  schreibEinst(EINST);
+  $('#panel').classList.remove('offen');
+  pixelShift(); holeTermine(); zeichneAlles();
+});
+$('#vollbildKnopf').addEventListener('click', () => { vollbild(); $('#panel').classList.remove('offen'); });
+$('#version').textContent = 'Version ' + CONFIG.version;
+
+/* ---------- Als App speichern ---------- */
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#000"/><circle cx="256" cy="256" r="150" fill="none" stroke="#f0b46a" stroke-width="22"/><path d="M256 160v100l64 40" fill="none" stroke="#e9e4da" stroke-width="22" stroke-linecap="round"/></svg>`;
+const ICON_URL = 'data:image/svg+xml,' + encodeURIComponent(ICON_SVG);
+(function manifest(){
+  const basis = location.href.split('#')[0];
+  const m = { name: 'Nachttisch-Dashboard', short_name: 'Nachttisch', start_url: basis, scope: basis.replace(/[^/]*$/, ''),
+    display: 'fullscreen', orientation: 'landscape', background_color: '#000000', theme_color: '#000000',
+    icons: [{ src: ICON_URL, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] };
+  const l = document.createElement('link'); l.rel = 'manifest';
+  l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+  document.head.appendChild(l);
+  const a = document.createElement('link'); a.rel = 'apple-touch-icon'; a.href = ICON_URL; document.head.appendChild(a);
+  const f = document.createElement('link'); f.rel = 'icon'; f.href = ICON_URL; document.head.appendChild(f);
+})();
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+$('#installKnopf').addEventListener('click', async () => {
+  const h = $('#installHinweis');
+  if (installPrompt) { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); installPrompt = null; return; }
+  h.style.display = 'block';
+  h.innerHTML = location.protocol === 'file:'
+    ? 'Als Datei geöffnet: Installation geht nur über https oder localhost. Alternativ Browser-Menü → <b>Zum Startbildschirm hinzufügen</b>.'
+    : 'Samsung Internet / Chrome: Menü (☰ bzw. ⋮) → <b>Seite hinzufügen zu → Startbildschirm</b> bzw. <b>Zum Startbildschirm hinzufügen</b>. Am PC: Symbol „App installieren“ in der Adressleiste.';
+});
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+baueLayout();
+zeichneAlles();
+holeWetter();
+holeTermine();
+setInterval(zeichneAlles, 1000);
+setInterval(holeWetter, CONFIG.wetterAktualisierenMin * 60000);
+setInterval(holeTermine, CONFIG.kalender.aktualisierenMin * 60000);
+setInterval(pixelShift, CONFIG.pixelShift.sekunden * 1000);
+pixelShift();
+wachHalten();
+stromStart();
+</script>
+</body>
+</html>

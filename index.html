@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.6.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.7.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -32,10 +32,10 @@ body.zeiger{cursor:default}
 /* Bühne mit Pixel-Shift */
 #buehne{position:fixed;inset:0;
   padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
-  display:grid;gap:18px 34px;grid-template-columns:1.1fr 1fr;grid-template-areas:"links rechts";
+  display:grid;gap:18px 40px;grid-template-columns:1fr 1fr;grid-template-areas:"links rechts";
   transition:transform 3s ease-in-out}
 .region{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0}
-.region[data-r="links"]{grid-area:links;justify-content:center}
+.region[data-r="links"]{grid-area:links;justify-content:space-between}   /* Uhr oben, Wetter unten */
 .region[data-r="rechts"]{grid-area:rechts;justify-content:center}
 @media (orientation:portrait){
   #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center}
@@ -44,9 +44,9 @@ body.zeiger{cursor:default}
 .modul:empty{display:none}
 
 /* Uhr */
-.uhr-zeit{font-weight:200;font-size:clamp(64px,19vmin,190px);line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.uhr-zeit{font-weight:200;font-size:clamp(72px,30vmin,260px);line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
 .uhr-zeit .sek{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.15em}
-.uhr-datum{margin-top:10px;font-size:clamp(17px,4.6vmin,32px);color:var(--dim);font-weight:300}
+.uhr-datum{margin-top:.7vmin;font-size:clamp(16px,5.4vmin,40px);color:var(--dim);font-weight:400;letter-spacing:.1em;font-variant-numeric:tabular-nums}
 
 /* Abfahrt */
 .abf{border-left:3px solid var(--akzent);padding:4px 0 4px 14px}
@@ -60,24 +60,27 @@ body.zeiger{cursor:default}
 .abf-sub{font-size:clamp(13px,3.4vmin,19px);color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Wetter */
-.w-jetzt{display:flex;align-items:center;gap:16px}
-.w-jetzt svg{width:clamp(44px,12vmin,86px);height:auto;color:var(--akzent);flex:none}
-.w-temp{font-size:clamp(40px,12vmin,92px);font-weight:200;line-height:1}
-.w-info{font-size:clamp(13px,3.3vmin,18px);color:var(--dim);line-height:1.45}
-.w-info b{color:var(--text);font-weight:400}
-.w-std{display:flex;gap:6px;margin-top:14px;justify-content:space-between}
-.w-std div{flex:1;text-align:center;font-size:clamp(12px,3vmin,16px);color:var(--dim)}
-.w-std svg{width:clamp(20px,5.4vmin,30px);height:auto;display:block;margin:5px auto;color:var(--text)}
-.w-std .t{color:var(--text);font-size:1.12em}
-.w-std .r{color:#7fb2e5;font-size:.9em;min-height:1.2em}
+.w-jetzt{display:flex;align-items:center;gap:2.4vmin}
+.w-icon{width:clamp(56px,21vmin,170px);height:auto;flex:none}
+.w-temp{font-size:clamp(56px,22vmin,180px);font-weight:200;line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.w-frost{width:clamp(22px,7.5vmin,60px);height:auto;align-self:flex-start;margin-top:1vmin;flex:none}
+.w-daten{display:flex;flex-direction:column;gap:.4vmin;font-size:clamp(14px,4.6vmin,34px);font-variant-numeric:tabular-nums;margin-left:1vmin}
+.w-min{color:#6fb1ff}
+.w-max{color:#f5c542}
+.w-feucht{color:var(--dim)}
+.w-std{display:flex;gap:1vmin;margin-top:2.6vmin;max-width:100%}
+.w-std div{flex:1;text-align:center;font-size:clamp(11px,3.3vmin,22px);color:var(--dim);min-width:0}
+.w-std svg{width:clamp(22px,7vmin,52px);height:auto;display:block;margin:.6vmin auto .4vmin}
+.w-std .t{color:var(--text);font-size:1.15em}
 
-/* Termine */
-.t-liste{display:flex;flex-direction:column;gap:7px}
-.t-kopf{font-size:clamp(12px,2.9vmin,16px);color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin:4px 0 2px}
-.t-zeile{display:flex;gap:14px;font-size:clamp(14px,3.7vmin,21px);align-items:baseline;min-width:0}
-.t-zeit{color:var(--akzent);font-variant-numeric:tabular-nums;flex:none;width:3.2em}
-.t-titel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300}
-.t-leer{color:var(--faint);font-size:clamp(14px,3.5vmin,19px)}
+/* Termine: ohne Überschriften, der nächste groß */
+.t-liste{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4vmin;row-gap:2.2vmin;align-items:baseline}
+.t-titel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:300;font-size:clamp(15px,5.2vmin,40px);color:var(--dim)}
+.t-zeit{font-variant-numeric:tabular-nums;text-align:right;font-size:clamp(15px,5.2vmin,40px);color:var(--dim);white-space:nowrap}
+.t-zeit small{font-size:.62em;letter-spacing:.08em;color:var(--faint);margin-right:.5em}
+.t-titel.erster,.t-zeit.erster{font-size:clamp(20px,8.4vmin,64px);color:var(--text)}
+.t-zeit.erster{color:var(--akzent)}
+.t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
 /* Statuspunkt (nur bei Fehlern sichtbar) */
 #status{position:fixed;bottom:10px;left:50%;font-size:12px;color:var(--faint);transform:translateX(-50%);pointer-events:none}
@@ -175,7 +178,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.6.0 · 30.11.2026',
+  version: '0.7.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -186,18 +189,18 @@ const CONFIG = {
 
   // Module wie beim MagicMirror: Reihenfolge = Reihenfolge in der Region.
   // region: 'links' | 'rechts'   ·   nacht: true = bleibt im Nachtmodus sichtbar
+  // Weitere Module, die gerade nicht im Layout stehen: 'abfahrt' (Countdown bis Losfahren), z. B.
+  // { modul: 'abfahrt', region: 'links', nacht: false, optionen: { vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'] } },
   module: [
     { modul: 'uhr',     region: 'links',  nacht: true,  optionen: { sekunden: false } },
-    { modul: 'abfahrt', region: 'links',  nacht: false,  optionen: { vorlaufStunden: 14, pufferMin: 10,
-        titel: ['Zur Arbeit fahren'] } },           // Termine mit diesem Titel = Abfahrtszeit selbst
-    { modul: 'wetter',  region: 'rechts', nacht: false, optionen: { stunden: 5, schritt: 3 } },
-    { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 5,
-        ausblenden: ['Morgen Routine', 'Schlafen gehen!', 'Zur Arbeit fahren'] } },
+    { modul: 'wetter',  region: 'links',  nacht: false, optionen: { stunden: 6, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
+    { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
   ],
 
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 14 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
+    aktiv: false,              // ENTWICKLUNG: Nachtmodus aus, bis alle Module fertig sind (Test per Zahnrad geht weiter)
     von: '22:30',
     endeBeiTermin: ['Morgen Routine'],   // Nacht endet, wenn dieser Termin beginnt
     bis: '06:15',              // Ersatz, wenn es am Morgen keinen solchen Termin gibt
@@ -246,32 +249,69 @@ const gleicherTag = (a, b) => a.toDateString() === b.toDateString();
 const TAGE = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 
-/* ---------- Wetter-Icons ---------- */
-const WOLKE = 'M7 15h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 6.1 4.5 4.5 0 0 0 7 15z';
-const ICON = {
-  sonne:   '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  mond:    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-  teils:   '<circle cx="8" cy="8" r="3"/><path d="M8 2.5v1M2.5 8h1M4.1 4.1l.7.7M11.9 4.1l-.7.7"/><path d="M9 20h8a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 12.4 3.8 3.8 0 0 0 9 20z"/>',
-  wolke:   '<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>',
-  regen:   `<path d="${WOLKE}"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>`,
-  schnee:  `<path d="${WOLKE}"/><path d="M8 19h.01M12 19h.01M16 19h.01M10 22h.01M14 22h.01"/>`,
-  gewitter:`<path d="${WOLKE}"/><path d="M13 16l-2 3h3l-2 3"/>`,
-  nebel:   '<path d="M4 9h16M3 13h18M5 17h14"/>',
-};
-function wmo(code, tag){
-  if (code === 0)  return ['Klar', tag ? 'sonne' : 'mond'];
-  if (code === 1)  return ['Überwiegend klar', tag ? 'sonne' : 'mond'];
-  if (code === 2)  return ['Teils bewölkt', tag ? 'teils' : 'wolke'];
-  if (code === 3)  return ['Bedeckt', 'wolke'];
-  if (code <= 48)  return ['Nebel', 'nebel'];
-  if (code <= 57)  return ['Nieselregen', 'regen'];
-  if (code <= 67)  return ['Regen', 'regen'];
-  if (code <= 77)  return ['Schnee', 'schnee'];
-  if (code <= 82)  return ['Regenschauer', 'regen'];
-  if (code <= 86)  return ['Schneeschauer', 'schnee'];
-  return ['Gewitter', 'gewitter'];
+/* =====================================================================
+   Farbige Wetter-Icons (64er Raster), aus Bausteinen zusammengesetzt
+   ===================================================================== */
+const FARBE = { sonne:'#f7b733', strahl:'#f7b733', wolke:'#c9ced6', wolkeDunkel:'#8d939c', regen:'#4fa3f7',
+                schnee:'#e8f2ff', blitz:'#ffd23f', mond:'#efe9d2', mondDunkel:'#2a2a2e', nebel:'#9aa0a8', abend:'#ff8a3d' };
+
+/* Mondphase 0 … 1 (0 = Neumond, 0.5 = Vollmond), Referenz-Neumond 06.01.2000 18:14 UTC */
+function mondphase(d = new Date()){
+  const tage = (d.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5;
+  return ((tage / 29.530588853) % 1 + 1) % 1;
 }
-const svg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+/* Mond mit beleuchtetem Teil: Halbkreis + Ellipse als Schattengrenze */
+function mondSvg(cx, cy, r, p){
+  const k = Math.cos(2 * Math.PI * p), rx = Math.abs(k) * r, zunehmend = p < 0.5;
+  const oben = `${cx} ${cy - r}`, unten = `${cx} ${cy + r}`;
+  // äußerer Rand auf der hellen Seite, dann Schattengrenze zurück
+  const aussen = zunehmend ? 1 : 0;
+  const innen  = zunehmend ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+  const hell = p > 0.03 && p < 0.97
+    ? `<path d="M${oben} A${r} ${r} 0 0 ${aussen} ${unten} A${rx} ${r} 0 0 ${innen} ${oben}Z" fill="${FARBE.mond}"/>` : '';
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${FARBE.mondDunkel}"/>${hell}`;
+}
+function sonneSvg(cx, cy, r){
+  let s = '';
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, i1 = r * 1.35, i2 = r * 1.75;
+    s += `<line x1="${(cx + Math.cos(a) * i1).toFixed(1)}" y1="${(cy + Math.sin(a) * i1).toFixed(1)}" x2="${(cx + Math.cos(a) * i2).toFixed(1)}" y2="${(cy + Math.sin(a) * i2).toFixed(1)}"/>`;
+  }
+  return `<g stroke="${FARBE.strahl}" stroke-width="${(r / 4).toFixed(1)}" stroke-linecap="round">${s}</g><circle cx="${cx}" cy="${cy}" r="${r}" fill="${FARBE.sonne}"/>`;
+}
+const wolkeSvg = (dx = 0, dy = 0, farbe = FARBE.wolke) =>
+  `<g transform="translate(${dx} ${dy})" fill="${farbe}"><rect x="12" y="32" width="42" height="16" rx="8"/><circle cx="26" cy="32" r="10"/><circle cx="39" cy="28" r="13"/></g>`;
+const regenSvg  = (n = 3) => `<g stroke="${FARBE.regen}" stroke-width="3.2" stroke-linecap="round">${[22, 33, 44].slice(0, n).map(x => `<line x1="${x}" y1="50" x2="${x - 3}" y2="59"/>`).join('')}</g>`;
+const schneeSvg = () => `<g fill="${FARBE.schnee}">${[[22, 54], [33, 58], [44, 54], [27, 61], [39, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>`;
+const blitzSvg  = () => `<path d="M35 44 L27 56 h7 l-4 9 l11-14 h-7 l4-7z" fill="${FARBE.blitz}"/>`;
+const nebelSvg  = () => `<g stroke="${FARBE.nebel}" stroke-width="4" stroke-linecap="round"><line x1="10" y1="24" x2="54" y2="24"/><line x1="6" y1="34" x2="50" y2="34"/><line x1="14" y1="44" x2="58" y2="44"/></g>`;
+function abendSvg(){   // Golden Hour: Sonne am Horizont
+  let s = '';
+  for (let i = 0; i < 5; i++) { const a = Math.PI + (i + 0.5) * Math.PI / 5;
+    s += `<line x1="${(32 + Math.cos(a) * 19).toFixed(1)}" y1="${(42 + Math.sin(a) * 19).toFixed(1)}" x2="${(32 + Math.cos(a) * 26).toFixed(1)}" y2="${(42 + Math.sin(a) * 26).toFixed(1)}"/>`; }
+  return `<g stroke="${FARBE.abend}" stroke-width="3.4" stroke-linecap="round">${s}</g>`
+    + `<path d="M17 42 a15 15 0 0 1 30 0z" fill="${FARBE.abend}"/>`
+    + `<g stroke="${FARBE.abend}" stroke-width="3.4" stroke-linecap="round" opacity=".8"><line x1="8" y1="47" x2="56" y2="47"/><line x1="18" y1="54" x2="46" y2="54"/></g>`;
+}
+const frostSvg = () => `<svg class="w-frost" viewBox="0 0 24 24" fill="none" stroke="#8fd3ff" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3.6 10.2L6.8 9 5.9 5.7M17.2 18.3L18.1 15l3.3-1.2M3.6 13.8L6.8 15l-.9 3.3M17.2 5.7l.9 3.3 3.3 1.2"/></svg>`;
+
+/* WMO-Code → Icon. tag: Sonne oder Mond (mit echter Phase) als Begleiter */
+function wetterIcon(code, tag, opt = {}){
+  const himmelVoll  = tag ? sonneSvg(32, 32, 13) : mondSvg(32, 32, 18, mondphase(opt.zeit));
+  const himmelKlein = tag ? sonneSvg(22, 20, 9)  : mondSvg(22, 20, 12, mondphase(opt.zeit));
+  let inhalt;
+  if (code <= 1)       inhalt = opt.golden && tag ? abendSvg() : himmelVoll;                 // klar
+  else if (code === 2) inhalt = himmelKlein + wolkeSvg(4, 4);                                 // teils bewölkt
+  else if (code === 3) inhalt = wolkeSvg(-6, -4, FARBE.wolkeDunkel) + wolkeSvg(2, 4);        // bedeckt
+  else if (code <= 48) inhalt = nebelSvg();                                                   // Nebel
+  else if (code <= 57) inhalt = wolkeSvg(0, -6) + regenSvg(2);                               // Niesel
+  else if (code <= 67) inhalt = wolkeSvg(0, -6, FARBE.wolkeDunkel) + regenSvg(3);            // Regen
+  else if (code <= 77) inhalt = wolkeSvg(0, -6) + schneeSvg();                                // Schnee
+  else if (code <= 82) inhalt = himmelKlein + wolkeSvg(4, -2) + regenSvg(3);                  // Schauer
+  else if (code <= 86) inhalt = himmelKlein + wolkeSvg(4, -2) + schneeSvg();                  // Schneeschauer
+  else                 inhalt = wolkeSvg(0, -8, FARBE.wolkeDunkel) + regenSvg(1) + blitzSvg(); // Gewitter
+  return `<svg class="${opt.klasse || ''}" viewBox="0 0 64 66">${inhalt}</svg>`;
+}
 
 /* =====================================================================
    DATEN – werden von den Modulen gemeinsam genutzt
@@ -282,7 +322,7 @@ async function holeWetter(){
   if (istAbwesend()) return;
   const o = CONFIG.ort;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}`
-    + '&current=temperature_2m,apparent_temperature,weather_code,is_day'
+    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day'
     + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'
     + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max'
     + `&timezone=${encodeURIComponent(o.tz)}&forecast_days=2`;
@@ -355,7 +395,7 @@ const MODULE = {
       const d = new Date();
       const sek = EINST.sek === null ? opt.sekunden : EINST.sek;
       return `<div class="uhr-zeit">${hm(d)}${sek ? `<span class="sek">${zwei(d.getSeconds())}</span>` : ''}</div>
-        <div class="uhr-datum">${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]}</div>`;
+        <div class="uhr-datum">${TAGE[d.getDay()].slice(0, 2).toUpperCase()} - ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}</div>`;
     }
   },
 
@@ -381,22 +421,34 @@ const MODULE = {
     render(opt){
       const w = DATEN.wetter;
       if (!w) return '';
-      const c = w.current, [text, ic] = wmo(c.weather_code, c.is_day);
-      const d = w.daily, h = w.hourly;
-      // Index der aktuellen Stunde (Zeiten kommen in Ortszeit)
-      const n = new Date();
-      const schluessel = `${n.getFullYear()}-${zwei(n.getMonth()+1)}-${zwei(n.getDate())}T${zwei(n.getHours())}:00`;
-      let i0 = h.time.indexOf(schluessel); if (i0 < 0) i0 = 0;
+      const c = w.current, d = w.daily, h = w.hourly, n = new Date();
+      // Zeiten kommen in Ortszeit, z. B. "2026-11-30T14:00"
+      const tagKey = `${n.getFullYear()}-${zwei(n.getMonth()+1)}-${zwei(n.getDate())}`;
+      const di = Math.max(0, d.time.indexOf(tagKey));
+      let i0 = h.time.indexOf(`${tagKey}T${zwei(n.getHours())}:00`); if (i0 < 0) i0 = 0;
+
+      // Golden Hour: erste/letzte Stunde mit Sonne – Symbol nur bei klarem Himmel (siehe wetterIcon)
+      const gh = (opt.goldenHourMin || 60) * 60000;
+      const auf = new Date(d.sunrise[di]), unter = new Date(d.sunset[di]);
+      const golden = (n >= unter - gh && n < unter) || (n >= auf && n < auf.getTime() + gh);
+
+      const temp = Math.round(c.temperature_2m);
+      const frost = c.temperature_2m < (opt.frostUnter ?? 5) ? frostSvg() : '';
       let std = '';
       for (let k = 1; k <= opt.stunden; k++) {
         const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
-        const regen = h.precipitation_probability[i];
-        std += `<div>${h.time[i].slice(11, 13)} Uhr${svg(wmo(h.weather_code[i], h.is_day[i])[1])}
-          <span class="t">${Math.round(h.temperature_2m[i])}°</span><div class="r">${regen >= 20 ? regen + ' %' : ''}</div></div>`;
+        std += `<div>${h.time[i].slice(11, 13)} Uhr${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
+          <span class="t">${Math.round(h.temperature_2m[i])}°</span></div>`;
       }
-      return `<div class="w-jetzt">${svg(ic)}<div class="w-temp">${Math.round(c.temperature_2m)}°</div>
-        <div class="w-info"><b>${text}</b><br>gefühlt ${Math.round(c.apparent_temperature)}° · ${Math.round(d.temperature_2m_min[0])}° / ${Math.round(d.temperature_2m_max[0])}°<br>
-        ☀ ${d.sunrise[0].slice(11)} – ${d.sunset[0].slice(11)}</div></div>
+      return `<div class="w-jetzt">
+          ${wetterIcon(c.weather_code, c.is_day, { klasse: 'w-icon', golden, zeit: n })}
+          <div class="w-temp">${temp}°</div>${frost}
+          <div class="w-daten">
+            <span class="w-max">↑ ${Math.round(d.temperature_2m_max[di])}°</span>
+            <span class="w-min">↓ ${Math.round(d.temperature_2m_min[di])}°</span>
+            <span class="w-feucht">${Math.round(c.relative_humidity_2m)} %</span>
+          </div>
+        </div>
         <div class="w-std">${std}</div>`;
     }
   },
@@ -406,17 +458,18 @@ const MODULE = {
       if (!DATEN.termine) return '';
       const jetzt = new Date(), aus = (opt.ausblenden || []).map(s => s.toLowerCase());
       const liste = DATEN.termine
+        .filter(t => opt.ganztaegig || !t.ganztag)
         .filter(t => !aus.includes(String(t.titel).toLowerCase()))
-        .filter(t => new Date(t.ende || t.start) > jetzt)
+        .filter(t => new Date(t.start) > jetzt)          // nur kommende Termine
         .slice(0, opt.anzahl);
-      if (!liste.length) return `<div class="t-leer">Keine Termine in den nächsten Stunden</div>`;
-      let html = '<div class="t-liste">', letzterTag = '';
-      for (const t of liste) {
-        const s = new Date(t.start);
-        const tagName = gleicherTag(s, jetzt) ? 'Heute' : gleicherTag(s, new Date(jetzt.getTime() + 864e5)) ? 'Morgen' : TAGE[s.getDay()];
-        if (tagName !== letzterTag) { html += `<div class="t-kopf">${tagName}${DATEN.demo ? ' · Demo' : ''}</div>`; letzterTag = tagName; }
-        html += `<div class="t-zeile"><span class="t-zeit">${t.ganztag ? '—' : hm(s)}</span><span class="t-titel">${esc(t.titel)}</span></div>`;
-      }
+      if (!liste.length) return '';
+      let html = '<div class="t-liste">';
+      liste.forEach((t, i) => {
+        const s = new Date(t.start), kl = i === 0 ? ' erster' : '';
+        // anderer Tag: Wochentag-Kürzel klein vor der Uhrzeit (z. B. „DI 06:00“)
+        const tag = gleicherTag(s, jetzt) ? '' : `<small>${TAGE[s.getDay()].slice(0, 2).toUpperCase()}</small>`;
+        html += `<div class="t-titel${kl}">${esc(t.titel)}</div><div class="t-zeit${kl}">${tag}${t.ganztag ? '' : hm(s)}</div>`;
+      });
       return html + '</div>';
     }
   },
@@ -540,6 +593,7 @@ function nachtStart(n){
 }
 function istNacht(){
   if (EINST.nachtTest) return true;
+  if (!CONFIG.nacht.aktiv) return false;
   const n = new Date(), ende = nachtEnde(n);
   if (n < nachtStart(n) || n >= ende.zeit) return false;
   if (!ende.routine) {   // ohne Routine-Termin: Abfahrt weckt als Sicherheit
@@ -611,7 +665,7 @@ function oeffnePanel(){
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
   const ne = nachtEnde(new Date());
-  $('#nachtInfo').textContent = `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
+  $('#nachtInfo').textContent = (CONFIG.nacht.aktiv ? '' : 'ENTWICKLUNG: Nachtmodus ist automatisch aus. ') + `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
     + `${gleicherTag(ne.zeit, new Date()) ? 'heute' : 'morgen'} um ${hm(ne.zeit)} `
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#panel').classList.add('offen');

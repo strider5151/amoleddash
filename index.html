@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.11.0 · 2026-12-01 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.12.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -52,14 +52,6 @@ body.zeiger{cursor:default}
 .slot[data-p$="m"] .t-liste{text-align:left}
 .slot[data-p$="m"] .w-std{justify-content:center}
 .slot[data-p$="r"] .w-std{justify-content:flex-end}
-@media (orientation:portrait){
-  #buehne{display:flex;flex-direction:column;justify-content:center;gap:3vh}
-  .slot{position:static;transform:none;width:100%}
-  .slot:empty{display:none}
-  .modul-termine{width:100%}
-}
-
-/* Uhr */
 /* Größe setzt passeUhr(): Uhr so groß wie möglich, Datum kleiner und mittig darunter */
 .modul-uhr{text-align:center}
 .uhr-zeit{font-weight:200;font-size:30vmin;width:max-content;white-space:nowrap;line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
@@ -126,20 +118,30 @@ body.zeiger{cursor:default}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
 body.nacht .modul[data-nacht="aus"]{display:none}
 body.nacht .modul{transform:none}
-body.nacht .uhr-zeit{font-size:min(36vw,78vh);font-weight:200;letter-spacing:-.04em}
 body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
-body.nacht #buehne{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-body.nacht .slot{position:static;transform:none;align-items:center}
+/* Nachtuhr: fetter, fast randlos; gleich breite Spalten halten den Doppelpunkt exakt in der Mitte.
+   Seitenrand = Platz für die Kameraaussparung, auf beiden Seiten gleich. */
+body.nacht .uhr-zeit{display:grid;grid-template-columns:1fr auto 1fr;font-weight:500;line-height:.8;letter-spacing:-.02em;margin:0 auto}
+body.nacht .uhr-zeit .std{text-align:right}
+body.nacht .uhr-zeit .min{text-align:left}
+body.nacht #buehne{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  top:0;bottom:0;left:0;right:0;
+  padding:0 max(34px,env(safe-area-inset-left),env(safe-area-inset-right))}
+body.nacht .slot{position:static;transform:none;align-items:center;width:100%}
 body.nacht .slot:not(:has(.modul[data-nacht="an"])){display:none}
+body.nacht .modul-uhr{width:100%}
 
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
 body.abwesend #buehne,body.abwesend #status{visibility:hidden}
 
-/* Zahnrad: nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
-#zahnrad{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
-  width:48px;height:48px;border-radius:50%;border:0;background:#141412;color:var(--dim);
-  display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
-body.zeiger #zahnrad{opacity:1;pointer-events:auto}
+/* Bedienung (Schalter + Zahnrad): nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
+#bedienung{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
+body.zeiger #bedienung{opacity:1;pointer-events:auto}
+#modus{display:flex;padding:3px;gap:2px;background:#141412;border-radius:26px}
+#modus button{min-width:62px;height:42px;padding:0 12px;border:0;border-radius:22px;background:none;color:#8a857c;font:inherit;font-size:15px;cursor:pointer}
+#modus button[aria-pressed="true"]{background:#f0b46a;color:#1a1204;font-weight:600}
+#zahnrad{width:48px;height:48px;border-radius:50%;border:0;background:#141412;color:var(--dim);display:grid;place-items:center}
 #zahnrad svg{width:24px;height:24px}
 
 /* Editor-Modus: Module mit dem Finger auf eines der 9 Felder ziehen */
@@ -156,7 +158,8 @@ body.editor #leiste{display:flex;position:fixed;left:14px;bottom:14px;gap:10px;z
 body.editor #leiste[data-p="ml"]{bottom:auto;top:50%;transform:translateY(-50%)}
 body.editor #leiste[data-p="um"]{left:50%;transform:translateX(-50%)}
 body.editor #leiste[data-p="mm"]{left:50%;bottom:auto;top:50%;transform:translate(-50%,-50%)}
-body.editor #zahnrad{display:none}
+body.editor #bedienung{display:none}
+@media (orientation:portrait){ body.editor #raster{display:none} }
 .platzhalter{font-size:16px;color:var(--dim);padding:14px 22px}
 
 /* Einstellungen */
@@ -176,6 +179,29 @@ body.editor #zahnrad{display:none}
 .knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .hinweis{font-size:13px;color:#8a857c;line-height:1.5;margin-top:8px}
 #installHinweis{display:none}
+
+/* Hochkant: feste Reihenfolge von oben nach unten, die 3×3-Felder gelten nur quer */
+@media (orientation:portrait){
+  #buehne{display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    top:max(8px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));
+    left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));padding-top:26px}
+  .slot{display:contents}
+  .modul{--ox:center;--oy:center}
+  .modul-akku{position:absolute;top:0;left:0;--ox:left;--oy:top}
+  .modul-uhr{order:1}
+  .modul-wetter{order:2}
+  .modul-termine{order:3;width:100%}
+  .modul-abfahrt{order:4}
+  .modul-fahrzeit{order:5}
+  .w-jetzt{gap:2vmin;justify-content:center}
+  .w-std{justify-content:center}
+  .w-icon{width:21vmin}
+  .w-temp{font-size:24vmin}
+  .w-grad span{font-size:18vmin}
+  .w-frost{width:8vmin}
+  .w-daten{font-size:5.6vmin}
+  body.nacht #buehne{padding:0 8px}     /* hochkant liegt die Kamera oben, nicht an der Seite */
+}
 </style>
 </head>
 <body>
@@ -188,9 +214,14 @@ body.editor #zahnrad{display:none}
 <div id="status"></div>
 <div id="dimmer"></div>
 
+<div id="bedienung">
+<div id="modus" role="group" aria-label="Anzeigemodus">
+  <button data-modus="auto">Auto</button><button data-modus="nacht">Nacht</button><button data-modus="info">Info</button>
+</div>
 <button id="zahnrad" aria-label="Einstellungen">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
 </button>
+</div>
 
 <div id="panel" role="dialog" aria-label="Einstellungen">
   <div class="p-box">
@@ -203,11 +234,9 @@ body.editor #zahnrad{display:none}
       <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
       <button class="knopf" id="standardKnopf">Standard-Layout</button>
     </div>
-    <p class="hinweis">Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner.</p>
+    <p class="hinweis">Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner. Hochkant ist die Reihenfolge fest; die Größe wird je Ausrichtung getrennt gespeichert.</p>
 
     <h3>Modi</h3>
-    <div class="p-zeile"><span>Nachtmodus automatisch</span><input type="checkbox" id="eNachtAuto"></div>
-    <div class="p-zeile"><span>Nachtmodus jetzt anzeigen (Test)</span><input type="checkbox" id="eNacht"></div>
     <p class="hinweis" id="nachtInfo"></p>
     <div class="p-zeile"><span>Strom-Automatik</span><input type="checkbox" id="eStrom"></div>
     <div class="p-zeile"><span>Abwesend simulieren (Test)</span><input type="checkbox" id="eAbw"></div>
@@ -253,7 +282,7 @@ body.editor #zahnrad{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.11.0 · 01.12.2026',
+  version: '0.12.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -278,9 +307,9 @@ const CONFIG = {
   ],
 
   // OLED-Schutz
-  pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 14 },   // nachts mehr, weil die große Uhr lange steht
+  pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
-    aktiv: false,              // ENTWICKLUNG: Nachtmodus aus, bis alle Module fertig sind (Test per Zahnrad geht weiter)
+    standardModus: 'info',     // 'auto' | 'nacht' | 'info' – gilt, bis am Schalter etwas anderes gewählt wird
     von: '22:30',
     endeBeiTermin: ['Morgen Routine'],   // Nacht endet, wenn dieser Termin beginnt
     bis: '06:15',              // Ersatz, wenn es am Morgen keinen solchen Termin gibt
@@ -304,8 +333,8 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false,
-  nachtAuto:null, strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false,
+  strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -320,9 +349,11 @@ const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:
 const kalUrl   = () => EINST.url   || CONFIG.kalender.url;
 const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
-const nachtAutoAn = () => EINST.nachtAuto === null ? CONFIG.nacht.aktiv : EINST.nachtAuto;
+const modus       = () => EINST.modus || CONFIG.nacht.standardModus;
 const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
-const lage = m => Object.assign({ an: m.an, pos: m.pos, s: 1 }, EINST.layout[m.modul]);
+const lage = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
+const quer = () => innerWidth > innerHeight;
+const massFeld = () => quer() ? 's' : 'sh';        // Größe quer / hochkant getrennt
 const imEditor = () => document.body.classList.contains('editor');
 
 /* ---------- Hilfen ---------- */
@@ -550,7 +581,7 @@ const MODULE = {
     render(opt){
       const d = new Date();
       const sek = EINST.sek === null ? opt.sekunden : EINST.sek;
-      return `<div class="uhr-zeit">${hm(d)}${sek ? `<span class="sek">${zwei(d.getSeconds())}</span>` : ''}</div>
+      return `<div class="uhr-zeit"><span class="std">${zwei(d.getHours())}</span><span>:</span><span class="min">${zwei(d.getMinutes())}</span>${sek ? `<span class="sek">${zwei(d.getSeconds())}</span>` : ''}</div>
         <div class="uhr-datum">${TAGE[d.getDay()].slice(0, 2).toUpperCase()} - ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.</div>`;
     }
   },
@@ -691,7 +722,7 @@ function platziereModule(){
   for (const x of instanzen) {
     const l = lage(x.def);
     x.el.hidden = !l.an;
-    x.el.style.setProperty('--s', l.s);
+    x.el.style.setProperty('--s', l[massFeld()]);
     $(`.slot[data-p="${FELDER.includes(l.pos) ? l.pos : x.def.pos}"]`).appendChild(x.el);
   }
   const belegt = new Set(instanzen.filter(x => lage(x.def).an).map(x => lage(x.def).pos));
@@ -724,14 +755,20 @@ function passeUhr(){
   if (stand === uhrStand && (nacht || z.style.fontSize)) return;
   uhrStand = stand;
   z.style.fontSize = d.style.fontSize = '';
-  if (nacht) return;                                   // Nachtuhr regelt das CSS
+  z.style.width = 'max-content';
   z.style.fontSize = '100px';
+  if (nacht) {                  // so groß, dass alle Ziffern auch mit Pixel-Shift sichtbar bleiben
+    const b = $('#buehne'), cs = getComputedStyle(b), rand = 2 * CONFIG.pixelShift.nachtMaxPx;
+    const breit = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - rand;
+    z.style.fontSize = Math.floor(Math.min(100 * breit / z.offsetWidth, (innerHeight - rand) / 0.86)) + 'px';
+    return;
+  }
   const hoehe = innerHeight * (innerWidth > innerHeight ? 0.42 : 0.22);
   const f = Math.min(100 * spalte / z.offsetWidth, hoehe);
   z.style.fontSize = f + 'px';
   d.style.fontSize = (f * 0.23) + 'px';
 }
-addEventListener('resize', () => zeichneAlles());
+addEventListener('resize', () => { platziereModule(); zeichneAlles(); });
 
 /* =====================================================================
    Automatik: Strom weg → Dashboard aus, Strom da → Dashboard an
@@ -823,8 +860,7 @@ function nachtStart(n){
 }
 function istNacht(){
   if (imEditor()) return false;
-  if (EINST.nachtTest) return true;
-  if (!nachtAutoAn()) return false;
+  if (modus() !== 'auto') return modus() === 'nacht';
   const n = new Date(), ende = nachtEnde(n);
   if (n < nachtStart(n) || n >= ende.zeit) return false;
   if (!ende.routine) {   // ohne Routine-Termin: Abfahrt weckt als Sicherheit
@@ -835,8 +871,9 @@ function istNacht(){
   return true;
 }
 function pruefeNacht(){
-  const n = istNacht();
+  const n = istNacht(), gewechselt = n !== document.body.classList.contains('nacht');
   document.body.classList.toggle('nacht', n);
+  if (gewechselt) pixelShift();
   $('#dimmer').style.opacity = n ? String(1 - CONFIG.nacht.helligkeit) : '0';
 }
 
@@ -874,15 +911,21 @@ document.addEventListener('pointerdown', e => {
     zeichneAlles(); return;
   }
   if ($('#panel').classList.contains('offen') || imEditor()) return;
-  if (e.target.closest('#zahnrad')) return;
-  document.body.classList.add('zeiger');
-  clearTimeout(zeigerTimer);
-  zeigerTimer = setTimeout(() => document.body.classList.remove('zeiger'), 5000);
+  zeigeBedienung();
 });
-document.addEventListener('mousemove', () => {
+document.addEventListener('mousemove', () => zeigeBedienung());
+function zeigeBedienung(){
   document.body.classList.add('zeiger');
   clearTimeout(zeigerTimer);
   zeigerTimer = setTimeout(() => document.body.classList.remove('zeiger'), 5000);
+}
+function zeigeModus(){
+  document.querySelectorAll('#modus button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modus === modus()));
+}
+$('#modus').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  EINST.modus = b.dataset.modus; schreibEinst(EINST);
+  zeigeModus(); zeichneAlles(); zeigeBedienung();
 });
 
 /* ---------- Einstellungs-Panel ---------- */
@@ -891,16 +934,14 @@ function oeffnePanel(){
   $('#eTomtom').value = EINST.tomtom; $('#eStart').value = EINST.start; $('#eZiel').value = EINST.ziel;
   $('#ePixel').checked = pixelAn();
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
-  $('#eNacht').checked = EINST.nachtTest;
   $('#eAbw').checked = EINST.abwTest;
-  $('#eNachtAuto').checked = nachtAutoAn();
   $('#eStrom').checked = stromAn();
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
   const ne = nachtEnde(new Date());
-  $('#nachtInfo').textContent = `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
+  $('#nachtInfo').textContent = `Schalter oben: Auto, Nacht oder Info. Auto zeigt ab ${CONFIG.nacht.von} nur die große Uhr, gedimmt. Diese Nacht endet `
     + `${gleicherTag(ne.zeit, new Date()) ? 'heute' : 'morgen'} um ${hm(ne.zeit)} `
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#panel').classList.add('offen');
@@ -917,6 +958,7 @@ function setzeLage(id, neu){
   if (l.an !== m.an) ab.an = l.an;
   if (l.pos !== m.pos) ab.pos = l.pos;
   if (l.s !== 1) ab.s = l.s;
+  if (l.sh !== 1) ab.sh = l.sh;
   if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
 }
 function uebernehmen(){
@@ -924,10 +966,9 @@ function uebernehmen(){
   const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
-  EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.nachtTest = $('#eNacht').checked;
+  EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked;
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
-  const na = $('#eNachtAuto').checked, st = $('#eStrom').checked;
-  EINST.nachtAuto = na === CONFIG.nacht.aktiv ? null : na;
+  const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
   document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
@@ -939,7 +980,7 @@ $('#standardKnopf').addEventListener('click', () => { EINST.layout = {}; zeigeMo
 
 /* ---------- Editor-Modus (Drag & Drop) ---------- */
 $('#editorKnopf').addEventListener('click', () => {
-  EINST.nachtTest = $('#eNacht').checked = false; EINST.abwTest = $('#eAbw').checked = false;
+  EINST.abwTest = $('#eAbw').checked = false;
   uebernehmen();
   document.body.classList.add('editor'); document.body.classList.remove('zeiger');
   pixelShift(); zeichneAlles();
@@ -977,7 +1018,7 @@ document.addEventListener('pointerdown', e => {
   } else if (zug.id2 === undefined) {
     e.preventDefault();
     zug.id2 = e.pointerId; zug.abstand = Math.max(20, abstand());
-    zug.s0 = zug.s = lage(CONFIG.module.find(m => m.modul === zug.el.dataset.id)).s;
+    zug.s0 = zug.s = lage(CONFIG.module.find(m => m.modul === zug.el.dataset.id))[massFeld()];
     zug.el.style.removeProperty('--dx'); zug.el.style.removeProperty('--dy'); markiere('');
   }
 });
@@ -988,7 +1029,7 @@ document.addEventListener('pointermove', e => {
   if (zug.id2 !== undefined) {
     zug.s = begrenzt(zug.s0 * abstand() / zug.abstand);
     zug.el.style.setProperty('--s', zug.s);
-  } else if (e.pointerId === zug.id) {
+  } else if (e.pointerId === zug.id && quer()) {
     zug.el.style.setProperty('--dx', (e.clientX - zug.x) + 'px');
     zug.el.style.setProperty('--dy', (e.clientY - zug.y) + 'px');
     markiere(feldBei(e.clientX, e.clientY));
@@ -997,8 +1038,8 @@ document.addEventListener('pointermove', e => {
 function fingerHoch(e){
   if (!finger.delete(e.pointerId) || !zug) return;
   if (e.pointerId !== zug.id && e.pointerId !== zug.id2) return;
-  if (zug.id2 !== undefined) setzeLage(zug.el.dataset.id, { s: zug.s });
-  else if (e.type === 'pointerup' && Math.hypot(e.clientX - zug.x, e.clientY - zug.y) > 12)   // Antippen ändert nichts
+  if (zug.id2 !== undefined) setzeLage(zug.el.dataset.id, { [massFeld()]: zug.s });
+  else if (e.type === 'pointerup' && quer() && Math.hypot(e.clientX - zug.x, e.clientY - zug.y) > 12)   // Antippen ändert nichts
     setzeLage(zug.el.dataset.id, { pos: feldBei(e.clientX, e.clientY) });
   fertigGezogen();
 }
@@ -1008,8 +1049,8 @@ document.addEventListener('pointercancel', fingerHoch);
 document.addEventListener('wheel', e => {
   const el = imEditor() && e.target.closest('.modul');
   if (!el) return;
-  const s = lage(CONFIG.module.find(m => m.modul === el.dataset.id)).s;
-  setzeLage(el.dataset.id, { s: begrenzt(s - Math.sign(e.deltaY) * 0.05) });
+  const s = lage(CONFIG.module.find(m => m.modul === el.dataset.id))[massFeld()];
+  setzeLage(el.dataset.id, { [massFeld()]: begrenzt(s - Math.sign(e.deltaY) * 0.05) });
   schreibEinst(EINST); platziereModule();
 });
 
@@ -1045,6 +1086,7 @@ $('#installKnopf').addEventListener('click', async () => {
    Start
    ===================================================================== */
 baueLayout();
+zeigeModus();
 zeichneAlles();
 holeWetter();
 holeTermine();

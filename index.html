@@ -220,7 +220,7 @@ const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
 (function einrichtungsLink(){
-  if (!location.hash.includes('kal=')) return;
+  if (!/(kal|token)=/.test(location.hash)) return;
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('kal')) EINST.url = p.get('kal').trim();
   if (p.get('token')) EINST.token = p.get('token').trim();

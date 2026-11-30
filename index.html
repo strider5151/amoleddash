@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.8.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.9.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -29,19 +29,32 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
 body{cursor:none}
 body.zeiger{cursor:default}
 
-/* Bühne mit Pixel-Shift */
-#buehne{position:fixed;inset:0;
-  padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
-  display:grid;gap:18px 40px;grid-template-columns:1fr 1fr;grid-template-areas:"links rechts";
+/* Bühne mit Pixel-Shift: Module docken an 9 Felder an (o/m/u = oben/Mitte/unten, l/m/r) */
+#buehne{position:fixed;
+  top:max(18px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));
+  bottom:max(18px,env(safe-area-inset-bottom));left:max(22px,env(safe-area-inset-left));
   transition:transform 3s ease-in-out}
-.region{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0}
-.region[data-r="links"]{grid-area:links;justify-content:space-between}   /* Uhr oben, Wetter unten */
-.region[data-r="rechts"]{grid-area:rechts;justify-content:flex-start}    /* Termine oben rechts */
-@media (orientation:portrait){
-  #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center}
-}
-.modul{min-width:0}
+.slot{--tx:0px;--ty:0px;position:absolute;display:flex;flex-direction:column;gap:3vmin;width:max-content;max-width:100%;
+  transform:translate(var(--tx),var(--ty))}
+.slot[data-p^="o"]{top:0}
+.slot[data-p^="m"]{top:50%;--ty:-50%}
+.slot[data-p^="u"]{bottom:0}
+.slot[data-p$="l"]{left:0;align-items:flex-start}
+.slot[data-p$="m"]{left:50%;--tx:-50%;align-items:center;text-align:center}
+.slot[data-p$="r"]{right:0;align-items:flex-end}
+.modul{min-width:0;max-width:100%}
 .modul:empty{display:none}
+.modul-wetter,.modul-termine{width:47vw}
+.modul-abfahrt{max-width:47vw}
+.slot[data-p$="m"] .w-jetzt{justify-content:center}
+.slot[data-p$="r"] .w-jetzt{justify-content:flex-end}
+.slot[data-p$="m"] .t-liste,.slot[data-p$="r"] .abf{text-align:left}
+@media (orientation:portrait){
+  #buehne{display:flex;flex-direction:column;justify-content:center;gap:3vh}
+  .slot{position:static;transform:none;width:100%}
+  .slot:empty{display:none}
+  .modul-wetter,.modul-termine,.modul-abfahrt{width:100%;max-width:100%}
+}
 
 /* Uhr */
 /* Größe von Uhr und Datum setzt passeUhr(): Uhr so groß wie möglich, Datum gleich breit */
@@ -97,8 +110,8 @@ body.nacht .modul[data-nacht="aus"]{display:none}
 body.nacht .uhr-zeit{font-size:min(36vw,78vh);font-weight:200;letter-spacing:-.04em}
 body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
 body.nacht #buehne{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-body.nacht .region:not(:has(.modul[data-nacht="an"])){display:none}
-body.nacht .region{align-items:center}
+body.nacht .slot{position:static;transform:none;align-items:center}
+body.nacht .slot:not(:has(.modul[data-nacht="an"])){display:none}
 
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
 body.abwesend #buehne,body.abwesend #status{visibility:hidden}
@@ -109,6 +122,23 @@ body.abwesend #buehne,body.abwesend #status{visibility:hidden}
   display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
 body.zeiger #zahnrad{opacity:1;pointer-events:auto}
 #zahnrad svg{width:24px;height:24px}
+
+/* Editor-Modus: Module mit dem Finger auf eines der 9 Felder ziehen */
+#raster,#leiste{display:none}
+body.editor{cursor:default}
+body.editor #raster{display:grid;position:fixed;inset:0;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:6px;padding:6px}
+#raster div{border:2px dashed #33312c;border-radius:14px}
+#raster div.ziel{border-color:#f0b46a;background:rgba(240,180,106,.14)}
+body.editor .modul{outline:2px dashed #8a857c;outline-offset:3px;border-radius:6px;touch-action:none;cursor:grab;position:relative}
+body.editor .modul *{pointer-events:none}
+body.editor .modul.zieht{outline-color:#f0b46a;cursor:grabbing;z-index:3;opacity:.85}
+body.editor .slot:has(.zieht){z-index:3}
+body.editor #leiste{display:flex;position:fixed;left:14px;bottom:14px;gap:10px;z-index:6;white-space:nowrap}   /* in ein freies Feld */
+body.editor #leiste[data-p="ml"]{bottom:auto;top:50%;transform:translateY(-50%)}
+body.editor #leiste[data-p="um"]{left:50%;transform:translateX(-50%)}
+body.editor #leiste[data-p="mm"]{left:50%;bottom:auto;top:50%;transform:translate(-50%,-50%)}
+body.editor #zahnrad{display:none}
+.platzhalter{font-size:16px;color:var(--dim);padding:14px 22px}
 
 /* Einstellungen */
 #panel{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;z-index:10;overflow:auto;cursor:default}
@@ -130,9 +160,11 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body>
-<div id="buehne">
-  <div class="region" data-r="links"></div>
-  <div class="region" data-r="rechts"></div>
+<div id="raster"></div>
+<div id="buehne"></div>
+<div id="leiste">
+  <button class="knopf haupt" id="editorFertig">Fertig</button>
+  <button class="knopf" id="editorStandard">Standard</button>
 </div>
 <div id="status"></div>
 <div id="dimmer"></div>
@@ -146,22 +178,32 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
     <h2>Nachttisch-Dashboard</h2>
     <div class="ver" id="version"></div>
 
+    <h3>Module</h3>
+    <div id="modulListe"></div>
+    <div class="knoepfe">
+      <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
+      <button class="knopf" id="standardKnopf">Standard-Layout</button>
+    </div>
+    <p class="hinweis">Im Editor ziehst du die Module mit dem Finger auf eines von 3 × 3 Feldern.</p>
+
+    <h3>Modi</h3>
+    <div class="p-zeile"><span>Nachtmodus automatisch</span><input type="checkbox" id="eNachtAuto"></div>
+    <div class="p-zeile"><span>Nachtmodus jetzt anzeigen (Test)</span><input type="checkbox" id="eNacht"></div>
+    <p class="hinweis" id="nachtInfo"></p>
+    <div class="p-zeile"><span>Strom-Automatik</span><input type="checkbox" id="eStrom"></div>
+    <div class="p-zeile"><span>Abwesend simulieren (Test)</span><input type="checkbox" id="eAbw"></div>
+    <p class="hinweis" id="stromInfo"></p>
+
+    <h3>Anzeige</h3>
+    <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
+    <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
+
     <h3>Google Kalender</h3>
     <label for="eUrl">Apps-Script-Adresse (…/exec)</label>
     <input type="text" id="eUrl" placeholder="leer = Standard-Adresse aus CONFIG" autocomplete="off" spellcheck="false">
     <label for="eToken">Token</label>
     <input type="password" id="eToken" autocomplete="off">
     <p class="hinweis">Einrichtung steht in <i>apps-script.gs</i>. Ohne Token zeigt die Seite Demo-Termine.</p>
-
-    <h3>Anzeige</h3>
-    <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
-    <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
-    <div class="p-zeile"><span>Nachtmodus erzwingen (Test)</span><input type="checkbox" id="eNacht"></div>
-    <p class="hinweis" id="nachtInfo"></p>
-
-    <h3>Strom-Automatik</h3>
-    <div class="p-zeile"><span>Abwesend simulieren (Test)</span><input type="checkbox" id="eAbw"></div>
-    <p class="hinweis" id="stromInfo"></p>
 
     <h3>Als App speichern</h3>
     <div class="knoepfe">
@@ -183,7 +225,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.8.0 · 30.11.2026',
+  version: '0.9.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -192,14 +234,14 @@ const CONFIG = {
   kalender: { url: 'https://script.google.com/macros/s/AKfycbythDaAv2h36lXUe3nmRWogLnoJcw-bUBPCnSAcVwVcgpSumLLkLUVNfOAGxy4AGkaH/exec',
               token: '', aktualisierenMin: 5 },
 
-  // Module wie beim MagicMirror: Reihenfolge = Reihenfolge in der Region.
-  // region: 'links' | 'rechts'   ·   nacht: true = bleibt im Nachtmodus sichtbar
-  // Weitere Module, die gerade nicht im Layout stehen: 'abfahrt' (Countdown bis Losfahren), z. B.
-  // { modul: 'abfahrt', region: 'links', nacht: false, optionen: { vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'] } },
+  // Module wie beim MagicMirror. Das ist das Standard-Layout; im Zahnrad-Menü lässt sich
+  // jedes Modul ein-/ausschalten und im Editor verschieben (wird auf dem Gerät gespeichert).
+  // pos: o|m|u (oben, Mitte, unten) + l|m|r (links, Mitte, rechts)  ·  nacht: bleibt nachts sichtbar
   module: [
-    { modul: 'uhr',     region: 'links',  nacht: true,  optionen: { sekunden: false } },
-    { modul: 'wetter',  region: 'links',  nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
-    { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
+    { modul: 'uhr',     name: 'Uhrzeit & Datum', an: true,  pos: 'or', nacht: true,  optionen: { sekunden: false } },
+    { modul: 'wetter',  name: 'Wetter',          an: true,  pos: 'ol', nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
+    { modul: 'termine', name: 'Termine',         an: true,  pos: 'ur', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
+    { modul: 'abfahrt', name: 'Losfahr-Countdown', an: false, pos: 'ul', nacht: false, optionen: { vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'] } },
   ],
 
   // OLED-Schutz
@@ -228,7 +270,8 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false }, ladeEinst());
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false,
+  nachtAuto:null, strom:null, layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -243,6 +286,10 @@ const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:
 const kalUrl   = () => EINST.url   || CONFIG.kalender.url;
 const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
+const nachtAutoAn = () => EINST.nachtAuto === null ? CONFIG.nacht.aktiv : EINST.nachtAuto;
+const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
+const lage = m => Object.assign({ an: m.an, pos: m.pos }, EINST.layout[m.modul]);
+const imEditor = () => document.body.classList.contains('editor');
 
 /* ---------- Hilfen ---------- */
 const $ = s => document.querySelector(s);
@@ -484,15 +531,30 @@ const MODULE = {
    Modul-Loader
    ===================================================================== */
 const instanzen = [];
+const FELDER = ['ol','om','or','ml','mm','mr','ul','um','ur'];
 function baueLayout(){
-  CONFIG.module.forEach((m, i) => {
-    if (!MODULE[m.modul]) { console.warn('Unbekanntes Modul:', m.modul); return; }
+  for (const p of FELDER) {
+    const s = document.createElement('div'); s.className = 'slot'; s.dataset.p = p; $('#buehne').appendChild(s);
+    $('#raster').appendChild(document.createElement('div')).dataset.p = p;
+  }
+  for (const m of CONFIG.module) {
+    if (!MODULE[m.modul]) { console.warn('Unbekanntes Modul:', m.modul); continue; }
     const el = document.createElement('section');
     el.className = 'modul modul-' + m.modul;
+    el.dataset.id = m.modul;
     el.dataset.nacht = m.nacht ? 'an' : 'aus';
-    document.querySelector(`.region[data-r="${m.region}"]`).appendChild(el);
     instanzen.push({ el, def: m, html: null });
-  });
+  }
+  platziereModule();
+}
+function platziereModule(){
+  for (const x of instanzen) {
+    const l = lage(x.def);
+    x.el.hidden = !l.an;
+    $(`.slot[data-p="${FELDER.includes(l.pos) ? l.pos : x.def.pos}"]`).appendChild(x.el);
+  }
+  const belegt = new Set(instanzen.filter(x => lage(x.def).an).map(x => lage(x.def).pos));
+  $('#leiste').dataset.p = ['ul','ml','um'].find(p => !belegt.has(p)) || 'mm';
 }
 function zeichneAlles(){
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
@@ -500,6 +562,7 @@ function zeichneAlles(){
     let html;
     try { html = MODULE[x.def.modul].render(x.def.optionen || {}); }
     catch(e) { console.error(x.def.modul, e); html = ''; }
+    if (!html && imEditor()) html = `<div class="platzhalter">${esc(x.def.name)}</div>`;
     if (html !== x.html) { x.el.innerHTML = html; x.html = html; }   // nur bei Änderung neu zeichnen
   }
   pruefeNacht();
@@ -513,9 +576,9 @@ function zeichneAlles(){
 let uhrStand = '';
 function passeUhr(){
   const z = $('.uhr-zeit'), d = $('.uhr-datum');
-  if (!z || !d) return;
+  if (!z || !d || !z.offsetWidth) return;             // ausgeblendet: später messen
   const nacht = document.body.classList.contains('nacht');
-  const spalte = z.closest('.region').clientWidth;
+  const spalte = $('#buehne').clientWidth * (innerWidth > innerHeight ? 0.47 : 1);
   // nur neu messen, wenn sich etwas geändert hat (der Text wird dabei neu erzeugt → style ist leer)
   const stand = [nacht, innerWidth, innerHeight, spalte, z.textContent].join('|');
   if (stand === uhrStand && (nacht || z.style.fontSize)) return;
@@ -537,7 +600,6 @@ addEventListener('resize', () => zeichneAlles());
 const STROM = { laedt: null, akku: null, seit: Date.now(), spickenBis: 0, warAbwesend: false };
 
 async function stromStart(){
-  if (!CONFIG.strom.an) return;
   try {
     if (navigator.getBattery) {
       const b = await navigator.getBattery();
@@ -559,9 +621,10 @@ function stromStatus(laedt, akku){
   if (laedt) { STROM.spickenBis = 0; zeichneAlles(); holeWetter(); holeTermine(); }
 }
 function istAbwesend(){
+  if (imEditor()) return false;
   if (Date.now() < STROM.spickenBis) return false;
   if (EINST.abwTest) return true;
-  if (!CONFIG.strom.an || STROM.laedt !== false) return false;
+  if (!stromAn() || STROM.laedt !== false) return false;
   return Date.now() - STROM.seit > CONFIG.strom.schwarzNachMin * 60000;
 }
 /* setzt den Zustand, gibt true zurück, wenn abwesend */
@@ -583,7 +646,7 @@ function pruefeStrom(){
    ===================================================================== */
 function pixelShift(){
   const b = $('#buehne');
-  if (!pixelAn()) { b.style.transform = ''; return; }
+  if (!pixelAn() || imEditor()) { b.style.transform = ''; return; }
   const m = document.body.classList.contains('nacht') ? CONFIG.pixelShift.nachtMaxPx : CONFIG.pixelShift.maxPx, r = () => Math.round((Math.random() * 2 - 1) * m);
   b.style.transform = `translate(${r()}px, ${r()}px)`;
 }
@@ -620,8 +683,9 @@ function nachtStart(n){
   s.setHours(Math.floor(a / 60), a % 60); return s;
 }
 function istNacht(){
+  if (imEditor()) return false;
   if (EINST.nachtTest) return true;
-  if (!CONFIG.nacht.aktiv) return false;
+  if (!nachtAutoAn()) return false;
   const n = new Date(), ende = nachtEnde(n);
   if (n < nachtStart(n) || n >= ende.zeit) return false;
   if (!ende.routine) {   // ohne Routine-Termin: Abfahrt weckt als Sicherheit
@@ -670,7 +734,7 @@ document.addEventListener('pointerdown', e => {
     STROM.spickenBis = Date.now() + CONFIG.strom.spickenSek * 1000;
     zeichneAlles(); return;
   }
-  if ($('#panel').classList.contains('offen')) return;
+  if ($('#panel').classList.contains('offen') || imEditor()) return;
   if (e.target.closest('#zahnrad')) return;
   document.body.classList.add('zeiger');
   clearTimeout(zeigerTimer);
@@ -689,25 +753,91 @@ function oeffnePanel(){
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eNacht').checked = EINST.nachtTest;
   $('#eAbw').checked = EINST.abwTest;
+  $('#eNachtAuto').checked = nachtAutoAn();
+  $('#eStrom').checked = stromAn();
+  zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
   const ne = nachtEnde(new Date());
-  $('#nachtInfo').textContent = (CONFIG.nacht.aktiv ? '' : 'ENTWICKLUNG: Nachtmodus ist automatisch aus. ') + `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
+  $('#nachtInfo').textContent = `Nachtmodus ab ${CONFIG.nacht.von}: nur große Uhr, gedimmt. Diese Nacht endet `
     + `${gleicherTag(ne.zeit, new Date()) ? 'heute' : 'morgen'} um ${hm(ne.zeit)} `
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);
 $('#schliessen').addEventListener('click', () => $('#panel').classList.remove('offen'));
-$('#speichern').addEventListener('click', () => {
+function zeigeModulListe(an){
+  $('#modulListe').innerHTML = CONFIG.module.map((m, i) =>
+    `<div class="p-zeile"><span>${esc(m.name)}</span><input type="checkbox" data-mod="${m.modul}" aria-label="${esc(m.name)}" ${an[i] ? 'checked' : ''}></div>`).join('');
+}
+/* merkt nur, was vom Standard abweicht – so greifen spätere Änderungen am Standard-Layout */
+function setzeLage(id, neu){
+  const m = CONFIG.module.find(x => x.modul === id), l = Object.assign(lage(m), neu), ab = {};
+  if (l.an !== m.an) ab.an = l.an;
+  if (l.pos !== m.pos) ab.pos = l.pos;
+  if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
+}
+function uebernehmen(){
   EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.nachtTest = $('#eNacht').checked;
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
+  const na = $('#eNachtAuto').checked, st = $('#eStrom').checked;
+  EINST.nachtAuto = na === CONFIG.nacht.aktiv ? null : na;
+  EINST.strom = st === CONFIG.strom.an ? null : st;
+  document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');
-  pixelShift(); holeTermine(); zeichneAlles();
+  platziereModule(); pixelShift(); holeTermine(); zeichneAlles();
+}
+$('#speichern').addEventListener('click', uebernehmen);
+$('#standardKnopf').addEventListener('click', () => { EINST.layout = {}; zeigeModulListe(CONFIG.module.map(m => m.an)); });
+
+/* ---------- Editor-Modus (Drag & Drop) ---------- */
+$('#editorKnopf').addEventListener('click', () => {
+  EINST.nachtTest = $('#eNacht').checked = false; EINST.abwTest = $('#eAbw').checked = false;
+  uebernehmen();
+  document.body.classList.add('editor'); document.body.classList.remove('zeiger');
+  pixelShift(); zeichneAlles();
 });
+$('#editorFertig').addEventListener('click', () => {
+  document.body.classList.remove('editor'); zeichneAlles(); pixelShift();
+});
+$('#editorStandard').addEventListener('click', () => {
+  EINST.layout = {}; schreibEinst(EINST); platziereModule(); zeichneAlles();
+});
+const feldBei = (x, y) => 'omu'[Math.min(2, Math.max(0, Math.floor(y / innerHeight * 3)))]
+                        + 'lmr'[Math.min(2, Math.max(0, Math.floor(x / innerWidth * 3)))];
+const markiere = p => document.querySelectorAll('#raster div').forEach(d => d.classList.toggle('ziel', d.dataset.p === p));
+let zug = null;
+function zugEnde(){
+  if (!zug) return;
+  zug.el.classList.remove('zieht'); zug.el.style.transform = '';
+  zug = null; markiere('');
+}
+$('#buehne').addEventListener('pointerdown', e => {
+  const el = imEditor() && !zug && e.target.closest('.modul');
+  if (!el) return;
+  e.preventDefault(); el.setPointerCapture(e.pointerId);
+  zug = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
+  el.classList.add('zieht'); markiere(feldBei(e.clientX, e.clientY));
+});
+$('#buehne').addEventListener('pointermove', e => {
+  if (!zug || e.pointerId !== zug.id) return;
+  zug.el.style.transform = `translate(${e.clientX - zug.x}px, ${e.clientY - zug.y}px)`;
+  markiere(feldBei(e.clientX, e.clientY));
+});
+$('#buehne').addEventListener('pointerup', e => {
+  if (!zug || e.pointerId !== zug.id) return;
+  // nur wirklich verschoben, wenn der Finger bewegt wurde (Antippen ändert nichts)
+  if (Math.hypot(e.clientX - zug.x, e.clientY - zug.y) > 12) {
+    setzeLage(zug.el.dataset.id, { pos: feldBei(e.clientX, e.clientY) });
+    schreibEinst(EINST);
+  }
+  zugEnde(); platziereModule(); zeichneAlles();
+});
+$('#buehne').addEventListener('pointercancel', zugEnde);
+
 $('#vollbildKnopf').addEventListener('click', () => { vollbild(); $('#panel').classList.remove('offen'); });
 $('#version').textContent = 'Version ' + CONFIG.version;
 

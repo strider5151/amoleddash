@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.9.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.10.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -36,58 +36,71 @@ body.zeiger{cursor:default}
   transition:transform 3s ease-in-out}
 .slot{--tx:0px;--ty:0px;position:absolute;display:flex;flex-direction:column;gap:3vmin;width:max-content;max-width:100%;
   transform:translate(var(--tx),var(--ty))}
-.slot[data-p^="o"]{top:0}
-.slot[data-p^="m"]{top:50%;--ty:-50%}
-.slot[data-p^="u"]{bottom:0}
-.slot[data-p$="l"]{left:0;align-items:flex-start}
-.slot[data-p$="m"]{left:50%;--tx:-50%;align-items:center;text-align:center}
-.slot[data-p$="r"]{right:0;align-items:flex-end}
-.modul{min-width:0;max-width:100%}
+.slot[data-p^="o"]{top:0;--oy:top}
+.slot[data-p^="m"]{top:50%;--ty:-50%;--oy:center}
+.slot[data-p^="u"]{bottom:0;--oy:bottom}
+.slot[data-p$="l"]{left:0;align-items:flex-start;--ox:left}
+.slot[data-p$="m"]{left:50%;--tx:-50%;align-items:center;text-align:center;--ox:center}
+.slot[data-p$="r"]{right:0;align-items:flex-end;--ox:right}
+/* --s = Größe (2 Finger im Editor), --dx/--dy = beim Ziehen; skaliert wird zur angedockten Ecke hin */
+.modul{min-width:0;max-width:100%;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,1));transform-origin:var(--ox,left) var(--oy,top)}
 .modul:empty{display:none}
-.modul-wetter,.modul-termine{width:47vw}
-.modul-abfahrt{max-width:47vw}
+.modul-termine{width:47vw}
+.modul-wetter,.modul-abfahrt,.modul-fahrzeit{width:max-content}
 .slot[data-p$="m"] .w-jetzt{justify-content:center}
 .slot[data-p$="r"] .w-jetzt{justify-content:flex-end}
-.slot[data-p$="m"] .t-liste,.slot[data-p$="r"] .abf{text-align:left}
+.slot[data-p$="m"] .t-liste{text-align:left}
+.slot[data-p$="m"] .w-std{justify-content:center}
+.slot[data-p$="r"] .w-std{justify-content:flex-end}
 @media (orientation:portrait){
   #buehne{display:flex;flex-direction:column;justify-content:center;gap:3vh}
   .slot{position:static;transform:none;width:100%}
   .slot:empty{display:none}
-  .modul-wetter,.modul-termine,.modul-abfahrt{width:100%;max-width:100%}
+  .modul-termine{width:100%}
 }
 
 /* Uhr */
-/* Größe von Uhr und Datum setzt passeUhr(): Uhr so groß wie möglich, Datum gleich breit */
+/* Größe setzt passeUhr(): Uhr so groß wie möglich, Datum kleiner und mittig darunter */
+.modul-uhr{text-align:center}
 .uhr-zeit{font-weight:200;font-size:30vmin;width:max-content;white-space:nowrap;line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
 .uhr-zeit .sek{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.15em}
-.uhr-datum{margin-top:.5vmin;font-size:5.4vmin;width:max-content;white-space:nowrap;line-height:1;color:var(--dim);font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.uhr-datum{margin-top:1.6vmin;font-size:7vmin;white-space:nowrap;line-height:1.1;color:var(--dim);font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
-/* Abfahrt */
-.abf{border-left:3px solid var(--akzent);padding:4px 0 4px 14px}
+/* Losfahren / Aufstehen */
+.abf{border-left:4px solid var(--akzent);padding:2px 0 2px 3vmin;text-align:left;white-space:nowrap}
 .abf.bald{border-color:var(--warn)}
 .abf.jetzt{border-color:var(--alarm)}
-.abf-label{font-size:clamp(12px,2.9vmin,16px);color:var(--dim);text-transform:uppercase;letter-spacing:.12em}
-.abf-haupt{font-size:clamp(26px,7.6vmin,58px);font-weight:300;line-height:1.1;margin-top:2px}
+.abf-label{font-size:clamp(15px,5.6vmin,42px);color:var(--dim);font-weight:300;line-height:1.2}
+.abf-haupt{font-size:clamp(28px,11vmin,84px);font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
 .abf-haupt b{font-weight:500;color:var(--akzent)}
 .abf.bald .abf-haupt b{color:var(--warn)}
 .abf.jetzt .abf-haupt b{color:var(--alarm)}
-.abf-sub{font-size:clamp(13px,3.4vmin,19px);color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Fahrzeit (TomTom) */
+.fz{display:flex;align-items:center;gap:2.4vmin;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fz svg{width:clamp(24px,8vmin,60px);height:auto;flex:none}
+.fz b{font-size:clamp(22px,8.4vmin,62px);font-weight:500}
+.fz span{font-size:clamp(15px,5.4vmin,40px);color:var(--dim);font-weight:300}
+.fz-frei{color:var(--ok)}
+.fz-stau{color:var(--warn)}
+.fz-dicht{color:var(--alarm)}
+.fz-info{font-size:clamp(13px,3.6vmin,24px);color:var(--faint);max-width:44vw}
 
 /* Wetter */
 .w-jetzt{display:flex;align-items:center;gap:2.4vmin}
-.w-icon{width:clamp(56px,21vmin,170px);height:auto;flex:none}
-.w-temp{font-size:clamp(56px,22vmin,180px);font-weight:200;line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.w-icon{width:clamp(64px,27vmin,220px);height:auto;flex:none}
+.w-temp{font-size:clamp(64px,29vmin,230px);font-weight:200;line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .w-grad{display:flex;flex-direction:column;align-items:center;gap:1vmin;align-self:flex-start;margin-left:-1.4vmin;flex:none}   /* ° oben, Frost darunter */
-.w-grad span{font-size:clamp(48px,17vmin,140px);font-weight:200;line-height:.8;height:.5em}
-.w-frost{width:clamp(22px,8vmin,64px);height:auto}
-.w-daten{display:flex;flex-direction:column;gap:.6vmin;font-size:clamp(15px,5.4vmin,40px);font-variant-numeric:tabular-nums;margin-left:1.6vmin;white-space:nowrap}
+.w-grad span{font-size:clamp(56px,22vmin,180px);font-weight:200;line-height:.8;height:.5em}
+.w-frost{width:clamp(26px,10vmin,80px);height:auto}
+.w-daten{display:flex;flex-direction:column;gap:.6vmin;font-size:clamp(17px,6.8vmin,50px);font-variant-numeric:tabular-nums;margin-left:1.6vmin;white-space:nowrap}
 .w-min{color:#6fb1ff}
 .w-max{color:#f5c542}
 .w-feucht{color:var(--dim)}
-.w-std{display:flex;gap:1vmin;margin-top:1.8vmin;max-width:100%}
-.w-std div{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:1vmin;font-size:clamp(12px,3.5vmin,24px);color:var(--dim);min-width:0;line-height:1.2}
-.w-std small{flex-basis:100%;text-align:center;font-size:1em}
-.w-std svg{width:clamp(24px,8vmin,58px);height:auto}
+.w-std{display:flex;gap:5vmin;margin-top:1.8vmin}
+.w-std div{display:flex;flex-direction:column;align-items:center;font-size:clamp(13px,4.2vmin,30px);color:var(--dim);line-height:1.15}
+.w-std p{display:flex;align-items:center;gap:.8vmin}
+.w-std svg{width:clamp(28px,9.6vmin,70px);height:auto}
 .w-std .t{color:var(--text);font-size:1.4em}
 
 /* Termine: ohne Überschriften, der nächste groß */
@@ -107,6 +120,7 @@ body.zeiger{cursor:default}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
 body.nacht .modul[data-nacht="aus"]{display:none}
+body.nacht .modul{transform:none}
 body.nacht .uhr-zeit{font-size:min(36vw,78vh);font-weight:200;letter-spacing:-.04em}
 body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
 body.nacht #buehne{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
@@ -125,7 +139,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
 
 /* Editor-Modus: Module mit dem Finger auf eines der 9 Felder ziehen */
 #raster,#leiste{display:none}
-body.editor{cursor:default}
+body.editor{cursor:default;touch-action:none}
 body.editor #raster{display:grid;position:fixed;inset:0;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:6px;padding:6px}
 #raster div{border:2px dashed #33312c;border-radius:14px}
 #raster div.ziel{border-color:#f0b46a;background:rgba(240,180,106,.14)}
@@ -184,7 +198,7 @@ body.editor #zahnrad{display:none}
       <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
       <button class="knopf" id="standardKnopf">Standard-Layout</button>
     </div>
-    <p class="hinweis">Im Editor ziehst du die Module mit dem Finger auf eines von 3 × 3 Feldern.</p>
+    <p class="hinweis">Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner.</p>
 
     <h3>Modi</h3>
     <div class="p-zeile"><span>Nachtmodus automatisch</span><input type="checkbox" id="eNachtAuto"></div>
@@ -204,6 +218,15 @@ body.editor #zahnrad{display:none}
     <label for="eToken">Token</label>
     <input type="password" id="eToken" autocomplete="off">
     <p class="hinweis">Einrichtung steht in <i>apps-script.gs</i>. Ohne Token zeigt die Seite Demo-Termine.</p>
+
+    <h3>Fahrzeit (TomTom)</h3>
+    <label for="eTomtom">TomTom API-Schlüssel</label>
+    <input type="password" id="eTomtom" autocomplete="off">
+    <label for="eStart">Start-Adresse</label>
+    <input type="text" id="eStart" placeholder="leer = Ortsmitte aus CONFIG" autocomplete="off" spellcheck="false">
+    <label for="eZiel">Ziel-Adresse (Arbeit)</label>
+    <input type="text" id="eZiel" placeholder="Straße Hausnr., PLZ Ort" autocomplete="off" spellcheck="false">
+    <p class="hinweis">Schlüssel kostenlos auf developer.tomtom.com. Schlüssel und Adressen bleiben auf diesem Gerät und gehen nur an TomTom.</p>
 
     <h3>Als App speichern</h3>
     <div class="knoepfe">
@@ -225,7 +248,7 @@ body.editor #zahnrad{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.9.0 · 30.11.2026',
+  version: '0.10.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -241,7 +264,11 @@ const CONFIG = {
     { modul: 'uhr',     name: 'Uhrzeit & Datum', an: true,  pos: 'or', nacht: true,  optionen: { sekunden: false } },
     { modul: 'wetter',  name: 'Wetter',          an: true,  pos: 'ol', nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
     { modul: 'termine', name: 'Termine',         an: true,  pos: 'ur', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
-    { modul: 'abfahrt', name: 'Losfahr-Countdown', an: false, pos: 'ul', nacht: false, optionen: { vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'] } },
+    { modul: 'abfahrt', name: 'Losfahren / Aufstehen', an: true, pos: 'ul', nacht: false, optionen: {
+        vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'],
+        routine: ['Morgen Routine'], arbeit: ['Arbeit'],   // Kalender-Titel
+        aufstehenAb: '19:00' } },                          // ab dann „Aufstehen in …“
+    { modul: 'fahrzeit', name: 'Fahrzeit mit Stau', an: true, pos: 'ul', nacht: false, optionen: { stauAbMin: 5, dichtAbMin: 15 } },
   ],
 
   // OLED-Schutz
@@ -255,6 +282,7 @@ const CONFIG = {
     abfahrtWeckt: 60,          // ohne Routine-Termin: so viele Minuten vor einer Abfahrt endet die Nacht
   },
   wetterAktualisierenMin: 15,
+  fahrtAktualisierenMin: 5,     // TomTom-Abfrage (nur wenn das Modul an ist)
   updatePruefenMin: 10,        // sucht online nach einer neuen Version und lädt sie selbst
 
   // Automatik: Ladekabel ab (Strom zu Hause aus) = du bist weg
@@ -271,7 +299,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false,
-  nachtAuto:null, strom:null, layout:{} }, ladeEinst());
+  nachtAuto:null, strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -288,7 +316,7 @@ const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
 const nachtAutoAn = () => EINST.nachtAuto === null ? CONFIG.nacht.aktiv : EINST.nachtAuto;
 const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
-const lage = m => Object.assign({ an: m.an, pos: m.pos }, EINST.layout[m.modul]);
+const lage = m => Object.assign({ an: m.an, pos: m.pos, s: 1 }, EINST.layout[m.modul]);
 const imEditor = () => document.body.classList.contains('editor');
 
 /* ---------- Hilfen ---------- */
@@ -368,7 +396,7 @@ function wetterIcon(code, tag, opt = {}){
 /* =====================================================================
    DATEN – werden von den Modulen gemeinsam genutzt
    ===================================================================== */
-const DATEN = { wetter: null, termine: null, demo: false, fehler: {} };
+const DATEN = { wetter: null, termine: null, fahrt: null, demo: false, fehler: {} };
 
 async function holeWetter(){
   if (istAbwesend()) return;
@@ -438,6 +466,70 @@ function naechsteAbfahrt(opt){
   return best;
 }
 
+/* Tagesplan aus dem Kalender: Beginn von Routine, Losfahren und Arbeit je Tag.
+   Wird auf dem Gerät gemerkt, weil beendete Termine nicht mehr geliefert werden. */
+const PLAN_SPEICHER = 'opd.plan.v1';
+let planMemo = null;
+function tagesPlan(tag, opt){
+  if (planMemo === null) { try { planMemo = JSON.parse(localStorage.getItem(PLAN_SPEICHER)) || {}; } catch(e) { planMemo = {}; } }
+  const key = tag.toDateString(), plan = {};
+  for (const [name, titel] of [['routine', opt.routine], ['fahren', opt.titel], ['arbeit', opt.arbeit]]) {
+    const gesucht = (titel || []).map(s => s.toLowerCase());
+    const t = (DATEN.termine || []).find(x => !x.ganztag && gesucht.includes(String(x.titel).toLowerCase())
+      && gleicherTag(new Date(x.start), tag));
+    if (t) plan[name] = t.start;
+  }
+  const alt = planMemo[key] || {}, neu = Object.assign({}, alt, plan);
+  if (!DATEN.demo && JSON.stringify(neu) !== JSON.stringify(alt)) {
+    planMemo[key] = neu;
+    for (const k of Object.keys(planMemo)) if (Date.now() - new Date(k) > 3 * 864e5) delete planMemo[k];
+    try { localStorage.setItem(PLAN_SPEICHER, JSON.stringify(planMemo)); } catch(e) {}
+  }
+  const als = v => v ? new Date(v) : null;
+  return { routine: als(neu.routine), fahren: als(neu.fahren), arbeit: als(neu.arbeit) };
+}
+
+/* ---------- Fahrzeit mit Verkehr (TomTom) ---------- */
+const geoMemo = {};
+async function tomtomJson(url){
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'TomTom-Schlüssel abgelehnt' : 'HTTP ' + r.status);
+  return r.json();
+}
+async function koordinate(adresse){
+  const direkt = adresse.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);   // "50.7,7.1"
+  if (direkt) return direkt[1] + ',' + direkt[2];
+  if (!geoMemo[adresse]) {
+    const j = await tomtomJson(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(adresse)}.json`
+      + `?limit=1&countrySet=DE&key=${encodeURIComponent(EINST.tomtom)}`);
+    const p = j.results && j.results[0] && j.results[0].position;
+    if (!p) throw new Error('Adresse nicht gefunden');
+    geoMemo[adresse] = p.lat + ',' + p.lon;
+  }
+  return geoMemo[adresse];
+}
+let fahrtNeu = null;
+async function holeFahrt(){
+  clearTimeout(fahrtNeu);
+  const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
+  if (istAbwesend()) return;
+  if (!m || !lage(m).an || !EINST.tomtom || !EINST.ziel) { delete DATEN.fehler.fahrt; return; }
+  try {
+    const von = EINST.start ? await koordinate(EINST.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
+    const nach = await koordinate(EINST.ziel);
+    const j = await tomtomJson(`https://api.tomtom.com/routing/1/calculateRoute/${von}:${nach}/json`
+      + `?traffic=true&travelMode=car&computeTravelTimeFor=all&key=${encodeURIComponent(EINST.tomtom)}`);
+    const z = j.routes[0].summary;
+    const ohne = z.noTrafficTravelTimeInSeconds ?? (z.travelTimeInSeconds - (z.trafficDelayInSeconds || 0));
+    DATEN.fahrt = { sek: z.travelTimeInSeconds, stauMin: Math.max(0, Math.round((z.travelTimeInSeconds - ohne) / 60)), stand: Date.now() };
+    delete DATEN.fehler.fahrt;
+  } catch(e) {
+    DATEN.fehler.fahrt = 'Fahrzeit: ' + e.message;
+    fahrtNeu = setTimeout(holeFahrt, 60000);
+  }
+  zeichneAlles();
+}
+
 /* =====================================================================
    MODULE – eigenes Modul: MODULE.name = { render(opt) { return html } }
    ===================================================================== */
@@ -451,21 +543,44 @@ const MODULE = {
     }
   },
 
+  /* Umschalter: morgens (ab Routine bis Arbeitsbeginn) Losfahren, abends ab 19:00 Aufstehen */
   abfahrt: {
     render(opt){
-      const a = naechsteAbfahrt(opt);
-      if (!a) return '';
-      const t = a.termin, rest = Math.round((a.abfahrt - Date.now()) / 60000);
-      const klasse = rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '';
-      const restText = rest <= 0 ? 'jetzt' : rest < 60 ? `in ${rest} Min` : `in ${Math.floor(rest / 60)} Std ${zwei(rest % 60)} Min`;
-      const tag = gleicherTag(new Date(a.abfahrt), new Date()) ? '' : 'Morgen ';
-      const sub = a.art === 'titel'
-        ? esc(t.titel)
-        : `${esc(t.titel)} · ${hm(new Date(t.start))} · ${t.fahrtMin} Min Fahrt`;
-      return `<div class="abf ${klasse}">
-        <div class="abf-label">Losfahren${DATEN.demo ? ' · Demo' : ''}</div>
-        <div class="abf-haupt">${tag}${hm(new Date(a.abfahrt))} · <b>${restText}</b></div>
-        <div class="abf-sub">${sub}</div></div>`;
+      if (!DATEN.termine) return '';
+      const n = new Date(), heute = tagesPlan(n, opt);
+      const morgenTag = new Date(n); morgenTag.setDate(n.getDate() + 1);
+      const morgen = tagesPlan(morgenTag, opt);
+      const dauer = min => min < 60 ? `${min} Min` : `${Math.floor(min / 60)}:${zwei(min % 60)} Std`;
+      const kasten = (label, haupt, klasse = '') =>
+        `<div class="abf ${klasse}"><div class="abf-label">${label}${DATEN.demo ? ' · Demo' : ''}</div><div class="abf-haupt">${haupt}</div></div>`;
+
+      // Morgens: Routine hat begonnen, Arbeit noch nicht
+      const start = heute.routine || (heute.fahren && new Date(heute.fahren - 90 * 60000));
+      const ende = heute.arbeit || (heute.fahren && new Date(+heute.fahren + 60 * 60000));
+      if (heute.fahren && start && n >= start && n < ende) {
+        const rest = Math.ceil((heute.fahren - n) / 60000);
+        return kasten('Zur Arbeit fahren',
+          `${hm(heute.fahren)} · <b>${rest <= 0 ? 'jetzt' : 'in ' + dauer(rest)}</b>`,
+          rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '');
+      }
+      // Abends (ab 19:00) bis zum Beginn der Routine: Aufstehen
+      let wecken = null;
+      if (heute.routine && n < heute.routine && heute.routine.getHours() < 12) wecken = heute.routine;
+      else if (n.getHours() * 60 + n.getMinutes() >= minDesTages(opt.aufstehenAb)) wecken = morgen.routine;
+      if (!wecken) return '';
+      return kasten('Aufstehen in', `<b>${dauer(Math.ceil((wecken - n) / 60000))}</b> · ${hm(wecken)}`);
+    }
+  },
+
+  fahrzeit: {
+    render(opt){
+      if (!EINST.tomtom || !EINST.ziel) return `<div class="fz-info">Fahrzeit: TomTom-Schlüssel und Ziel im Zahnrad eintragen</div>`;
+      const f = DATEN.fahrt;
+      if (!f || Date.now() - f.stand > 20 * 60000) return '';          // veraltete Werte nicht anzeigen
+      const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
+      const auto = `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
+      return `<div class="fz">${auto}<b class="${klasse}">${Math.round(f.sek / 60)} Min</b>
+        <span>${f.stauMin >= opt.stauAbMin ? `+${f.stauMin} Stau · ` : ''}Ankunft ${hm(new Date(Date.now() + f.sek * 1000))}</span></div>`;
     }
   },
 
@@ -489,8 +604,8 @@ const MODULE = {
       let std = '';
       for (let k = 1; k <= opt.stunden; k++) {
         const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
-        std += `<div><small>${h.time[i].slice(11, 13)} Uhr</small>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
-          <span class="t">${Math.round(h.temperature_2m[i])}°</span></div>`;
+        std += `<div><small>${h.time[i].slice(11, 13)} Uhr</small><p>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
+          <span class="t">${Math.round(h.temperature_2m[i])}°</span></p></div>`;
       }
       return `<div class="w-jetzt">
           ${wetterIcon(c.weather_code, c.is_day, { klasse: 'w-icon', golden, zeit: n })}
@@ -551,6 +666,7 @@ function platziereModule(){
   for (const x of instanzen) {
     const l = lage(x.def);
     x.el.hidden = !l.an;
+    x.el.style.setProperty('--s', l.s);
     $(`.slot[data-p="${FELDER.includes(l.pos) ? l.pos : x.def.pos}"]`).appendChild(x.el);
   }
   const belegt = new Set(instanzen.filter(x => lage(x.def).an).map(x => lage(x.def).pos));
@@ -572,7 +688,7 @@ function zeichneAlles(){
   $('#status').textContent = info.join(' · ');
 }
 
-/* Uhr so groß wie möglich (Spaltenbreite bzw. Bildschirmhöhe), Datum exakt gleich breit */
+/* Uhr so groß wie möglich (halbe Breite bzw. Bildschirmhöhe), Datum deutlich kleiner darunter */
 let uhrStand = '';
 function passeUhr(){
   const z = $('.uhr-zeit'), d = $('.uhr-datum');
@@ -587,10 +703,9 @@ function passeUhr(){
   if (nacht) return;                                   // Nachtuhr regelt das CSS
   z.style.fontSize = '100px';
   const hoehe = innerHeight * (innerWidth > innerHeight ? 0.42 : 0.22);
-  z.style.fontSize = Math.min(100 * spalte / z.offsetWidth, hoehe) + 'px';
-  d.style.fontSize = '100px';
-  // Sperrung am letzten Zeichen herausrechnen, damit die sichtbaren Kanten bündig sind
-  d.style.fontSize = (100 * z.offsetWidth / (d.offsetWidth - 4)) + 'px';
+  const f = Math.min(100 * spalte / z.offsetWidth, hoehe);
+  z.style.fontSize = f + 'px';
+  d.style.fontSize = (f * 0.23) + 'px';
 }
 addEventListener('resize', () => zeichneAlles());
 
@@ -636,7 +751,7 @@ function pruefeStrom(){
     if (CONFIG.strom.bildschirmAus && window.fully) {
       try { abw ? fully.turnScreenOff(true) : fully.turnScreenOn(); } catch(e) {}
     }
-    if (!abw) { holeWetter(); holeTermine(); }
+    if (!abw) { holeWetter(); holeTermine(); holeFahrt(); }
   }
   return abw;
 }
@@ -709,7 +824,7 @@ async function wachHalten(){
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } }
   catch(e) { /* nur über https/localhost möglich */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); pruefeUpdate(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); holeFahrt(); pruefeUpdate(); } });
 
 /* Automatisches Update: neue Version online? → selbst neu laden (am Cache vorbei) */
 const eigeneVersion = CONFIG.version.split(' ')[0];
@@ -749,6 +864,7 @@ document.addEventListener('mousemove', () => {
 /* ---------- Einstellungs-Panel ---------- */
 function oeffnePanel(){
   $('#eUrl').value = EINST.url; $('#eToken').value = EINST.token;
+  $('#eTomtom').value = EINST.tomtom; $('#eStart').value = EINST.start; $('#eZiel').value = EINST.ziel;
   $('#ePixel').checked = pixelAn();
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eNacht').checked = EINST.nachtTest;
@@ -776,10 +892,14 @@ function setzeLage(id, neu){
   const m = CONFIG.module.find(x => x.modul === id), l = Object.assign(lage(m), neu), ab = {};
   if (l.an !== m.an) ab.an = l.an;
   if (l.pos !== m.pos) ab.pos = l.pos;
+  if (l.s !== 1) ab.s = l.s;
   if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
 }
 function uebernehmen(){
   EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
+  const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
+  EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
+  if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.nachtTest = $('#eNacht').checked;
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const na = $('#eNachtAuto').checked, st = $('#eStrom').checked;
@@ -788,7 +908,7 @@ function uebernehmen(){
   document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');
-  platziereModule(); pixelShift(); holeTermine(); zeichneAlles();
+  platziereModule(); pixelShift(); holeTermine(); holeFahrt(); zeichneAlles();
 }
 $('#speichern').addEventListener('click', uebernehmen);
 $('#standardKnopf').addEventListener('click', () => { EINST.layout = {}; zeigeModulListe(CONFIG.module.map(m => m.an)); });
@@ -801,7 +921,7 @@ $('#editorKnopf').addEventListener('click', () => {
   pixelShift(); zeichneAlles();
 });
 $('#editorFertig').addEventListener('click', () => {
-  document.body.classList.remove('editor'); zeichneAlles(); pixelShift();
+  finger.clear(); zugEnde(); document.body.classList.remove('editor'); zeichneAlles(); pixelShift(); holeFahrt();
 });
 $('#editorStandard').addEventListener('click', () => {
   EINST.layout = {}; schreibEinst(EINST); platziereModule(); zeichneAlles();
@@ -809,34 +929,65 @@ $('#editorStandard').addEventListener('click', () => {
 const feldBei = (x, y) => 'omu'[Math.min(2, Math.max(0, Math.floor(y / innerHeight * 3)))]
                         + 'lmr'[Math.min(2, Math.max(0, Math.floor(x / innerWidth * 3)))];
 const markiere = p => document.querySelectorAll('#raster div').forEach(d => d.classList.toggle('ziel', d.dataset.p === p));
-let zug = null;
+/* 1 Finger = verschieben, 2. Finger dazu = Größe ändern (Abstand der Finger) */
+const finger = new Map();            // pointerId → {x, y}
+let zug = null;                      // { el, x, y, id, id2?, abstand?, s0?, s? }
+const abstand = () => { const a = finger.get(zug.id), b = finger.get(zug.id2); return Math.hypot(a.x - b.x, a.y - b.y); };
+const begrenzt = s => Math.round(Math.min(2.5, Math.max(0.4, s)) * 100) / 100;
 function zugEnde(){
   if (!zug) return;
-  zug.el.classList.remove('zieht'); zug.el.style.transform = '';
+  zug.el.classList.remove('zieht');
+  zug.el.style.removeProperty('--dx'); zug.el.style.removeProperty('--dy');
   zug = null; markiere('');
 }
-$('#buehne').addEventListener('pointerdown', e => {
-  const el = imEditor() && !zug && e.target.closest('.modul');
-  if (!el) return;
-  e.preventDefault(); el.setPointerCapture(e.pointerId);
-  zug = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
-  el.classList.add('zieht'); markiere(feldBei(e.clientX, e.clientY));
-});
-$('#buehne').addEventListener('pointermove', e => {
-  if (!zug || e.pointerId !== zug.id) return;
-  zug.el.style.transform = `translate(${e.clientX - zug.x}px, ${e.clientY - zug.y}px)`;
-  markiere(feldBei(e.clientX, e.clientY));
-});
-$('#buehne').addEventListener('pointerup', e => {
-  if (!zug || e.pointerId !== zug.id) return;
-  // nur wirklich verschoben, wenn der Finger bewegt wurde (Antippen ändert nichts)
-  if (Math.hypot(e.clientX - zug.x, e.clientY - zug.y) > 12) {
-    setzeLage(zug.el.dataset.id, { pos: feldBei(e.clientX, e.clientY) });
-    schreibEinst(EINST);
+function fertigGezogen(){ schreibEinst(EINST); zugEnde(); platziereModule(); zeichneAlles(); }
+document.addEventListener('pointerdown', e => {
+  if (!imEditor() || e.target.closest('#leiste')) return;
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!zug) {
+    const el = e.target.closest('.modul');
+    if (!el) return;
+    e.preventDefault();
+    zug = { el, x: e.clientX, y: e.clientY, id: e.pointerId };
+    el.classList.add('zieht'); markiere(feldBei(e.clientX, e.clientY));
+  } else if (zug.id2 === undefined) {
+    e.preventDefault();
+    zug.id2 = e.pointerId; zug.abstand = Math.max(20, abstand());
+    zug.s0 = zug.s = lage(CONFIG.module.find(m => m.modul === zug.el.dataset.id)).s;
+    zug.el.style.removeProperty('--dx'); zug.el.style.removeProperty('--dy'); markiere('');
   }
-  zugEnde(); platziereModule(); zeichneAlles();
 });
-$('#buehne').addEventListener('pointercancel', zugEnde);
+document.addEventListener('pointermove', e => {
+  if (!finger.has(e.pointerId)) return;
+  finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!zug) return;
+  if (zug.id2 !== undefined) {
+    zug.s = begrenzt(zug.s0 * abstand() / zug.abstand);
+    zug.el.style.setProperty('--s', zug.s);
+  } else if (e.pointerId === zug.id) {
+    zug.el.style.setProperty('--dx', (e.clientX - zug.x) + 'px');
+    zug.el.style.setProperty('--dy', (e.clientY - zug.y) + 'px');
+    markiere(feldBei(e.clientX, e.clientY));
+  }
+});
+function fingerHoch(e){
+  if (!finger.delete(e.pointerId) || !zug) return;
+  if (e.pointerId !== zug.id && e.pointerId !== zug.id2) return;
+  if (zug.id2 !== undefined) setzeLage(zug.el.dataset.id, { s: zug.s });
+  else if (e.type === 'pointerup' && Math.hypot(e.clientX - zug.x, e.clientY - zug.y) > 12)   // Antippen ändert nichts
+    setzeLage(zug.el.dataset.id, { pos: feldBei(e.clientX, e.clientY) });
+  fertigGezogen();
+}
+document.addEventListener('pointerup', fingerHoch);
+document.addEventListener('pointercancel', fingerHoch);
+/* am PC: Mausrad über einem Modul ändert die Größe */
+document.addEventListener('wheel', e => {
+  const el = imEditor() && e.target.closest('.modul');
+  if (!el) return;
+  const s = lage(CONFIG.module.find(m => m.modul === el.dataset.id)).s;
+  setzeLage(el.dataset.id, { s: begrenzt(s - Math.sign(e.deltaY) * 0.05) });
+  schreibEinst(EINST); platziereModule();
+});
 
 $('#vollbildKnopf').addEventListener('click', () => { vollbild(); $('#panel').classList.remove('offen'); });
 $('#version').textContent = 'Version ' + CONFIG.version;
@@ -873,7 +1024,9 @@ baueLayout();
 zeichneAlles();
 holeWetter();
 holeTermine();
+holeFahrt();
 setInterval(zeichneAlles, 1000);
+setInterval(holeFahrt, CONFIG.fahrtAktualisierenMin * 60000);
 setInterval(holeWetter, CONFIG.wetterAktualisierenMin * 60000);
 setInterval(holeTermine, CONFIG.kalender.aktualisierenMin * 60000);
 setInterval(pixelShift, CONFIG.pixelShift.sekunden * 1000);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.13.0 · 2026-12-01 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.14.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -232,6 +232,7 @@ body.editor #bedienung{display:none}
     <div class="ver" id="version"></div>
 
     <div class="p-zeile"><span><b>Urlaub</b> (nur Uhr und Wetter)</span><input type="checkbox" id="eUrlaub" aria-label="Urlaub"></div>
+    <p class="hinweis" id="urlaubInfo"></p>
 
     <h3>Module</h3>
     <div id="modulListe"></div>
@@ -287,7 +288,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.13.0 · 01.12.2026',
+  version: '0.14.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -312,7 +313,8 @@ const CONFIG = {
   ],
 
   // Urlaubs-Schalter im Zahnrad: diese Module sind dann an, alle anderen erst nach Antippen
-  urlaub: { module: ['uhr', 'wetter'] },
+  // Er schaltet sich auch selbst, solange ein ganztägiger Kalendertermin mit diesem Wort läuft.
+  urlaub: { module: ['uhr', 'wetter'], kalenderWort: 'Urlaub' },
 
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
@@ -341,7 +343,7 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false, urlaub:false, urlaubAn:{},
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
@@ -362,7 +364,25 @@ const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
 const lageNormal = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
 /* Ein/Aus im Urlaub: eigene Liste, das normale Layout bleibt unberührt */
 const imUrlaubAn = m => EINST.urlaubAn[m.modul] ?? CONFIG.urlaub.module.includes(m.modul);
-const lage = m => { const l = lageNormal(m); if (EINST.urlaub) l.an = imUrlaubAn(m); return l; };
+/* Urlaub = von Hand eingeschaltet ODER laufender ganztägiger Kalendertermin „Urlaub“.
+   Von Hand ausgeschaltet bleibt er für genau diesen Termin aus. */
+function urlaubTermin(){
+  if (DATEN.demo) return null;
+  const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i'), jetzt = Date.now();
+  return (DATEN.termine || []).find(t => t.ganztag && wort.test(t.titel)
+    && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)) || null;
+}
+const urlaubAktiv = () => { if (EINST.urlaub) return true; const t = urlaubTermin(); return !!t && EINST.urlaubIgnoriert !== t.start; };
+let urlaubWar = false;
+function pruefeUrlaub(){
+  const t = urlaubTermin();
+  if (t && EINST.urlaubKey !== t.start) {             // neuer Urlaubstermin: wieder nur Uhr + Wetter
+    EINST.urlaubKey = t.start; if (!EINST.urlaub) EINST.urlaubAn = {}; schreibEinst(EINST);
+  }
+  const u = urlaubAktiv();
+  if (u !== urlaubWar) { urlaubWar = u; if (!u) holeFahrt(); }
+}
+const lage = m => { const l = lageNormal(m); if (urlaubAktiv()) l.an = imUrlaubAn(m); return l; };
 /* sichtbar = eingeschaltet oder (Akku) Stand unter der Schwelle */
 const sichtbar = m => lage(m).an || (!!m.autoUnter && STROM.akku !== null && STROM.akku * 100 < m.autoUnter);
 const quer = () => innerWidth > innerHeight;
@@ -743,6 +763,7 @@ function platziereModule(){
 }
 function zeichneAlles(){
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
+  pruefeUrlaub();
   for (const x of instanzen) {
     let html;
     try { html = MODULE[x.def.modul].render(x.def.optionen || {}); }
@@ -950,7 +971,11 @@ function oeffnePanel(){
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eAbw').checked = EINST.abwTest;
   $('#eStrom').checked = stromAn();
-  $('#eUrlaub').checked = EINST.urlaub;
+  $('#eUrlaub').checked = urlaubAktiv();
+  const ut = urlaubTermin();
+  $('#urlaubInfo').textContent = ut
+    ? `Kalendertermin „${ut.titel}“ läuft${urlaubAktiv() ? ': Urlaub ist automatisch an.' : ', von Hand ausgeschaltet.'}`
+    : `Schaltet sich selbst ein, solange ein ganztägiger Kalendertermin „${CONFIG.urlaub.kalenderWort}“ läuft.`;
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
@@ -970,7 +995,7 @@ function zeigeModulListe(an){
 /* merkt nur, was vom Standard abweicht – so greifen spätere Änderungen am Standard-Layout */
 function setzeLage(id, neu){
   const m = CONFIG.module.find(x => x.modul === id);
-  if (EINST.urlaub && 'an' in neu) {
+  if (urlaubAktiv() && 'an' in neu) {
     if (neu.an === CONFIG.urlaub.module.includes(id)) delete EINST.urlaubAn[id]; else EINST.urlaubAn[id] = neu.an;
     neu = Object.assign({}, neu); delete neu.an;
   }
@@ -985,7 +1010,7 @@ function setzeLage(id, neu){
 $('#eUrlaub').addEventListener('change', e => {
   const u = e.target.checked;
   zeigeModulListe(CONFIG.module.map(m => !u ? lageNormal(m).an
-    : EINST.urlaub ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
+    : urlaubAktiv() ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
 });
 function uebernehmen(){
   EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
@@ -997,7 +1022,12 @@ function uebernehmen(){
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
   const u = $('#eUrlaub').checked;
-  if (u !== EINST.urlaub) { EINST.urlaub = u; EINST.urlaubAn = {}; }     // neuer Urlaub startet mit Uhr + Wetter
+  if (u !== urlaubAktiv()) {
+    EINST.urlaub = u;
+    const t = urlaubTermin();
+    EINST.urlaubIgnoriert = !u && t ? t.start : null;   // Kalender-Urlaub von Hand abgewählt
+    if (u) EINST.urlaubAn = {};                          // neuer Urlaub startet mit Uhr + Wetter
+  }
   document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');

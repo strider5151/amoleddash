@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.10.0 · 2026-12-01 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.10.1 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -226,7 +226,7 @@ body.editor #zahnrad{display:none}
     <input type="text" id="eStart" placeholder="leer = Ortsmitte aus CONFIG" autocomplete="off" spellcheck="false">
     <label for="eZiel">Ziel-Adresse (Arbeit)</label>
     <input type="text" id="eZiel" placeholder="Straße Hausnr., PLZ Ort" autocomplete="off" spellcheck="false">
-    <p class="hinweis">Schlüssel kostenlos auf developer.tomtom.com. Schlüssel und Adressen bleiben auf diesem Gerät und gehen nur an TomTom.</p>
+    <p class="hinweis">Leer = Werte aus dem Apps Script. Schlüssel kostenlos auf developer.tomtom.com. Schlüssel und Adressen bleiben auf diesem Gerät und gehen nur an TomTom.</p>
 
     <h3>Als App speichern</h3>
     <div class="knoepfe">
@@ -248,7 +248,7 @@ body.editor #zahnrad{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.10.0 · 01.12.2026',
+  version: '0.10.1 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -440,6 +440,7 @@ async function holeTermine(){
     const j = await r.json();
     if (j.fehler) throw new Error(j.fehler);
     DATEN.termine = j.termine || []; DATEN.demo = false;
+    if (j.fahrt && JSON.stringify(j.fahrt) !== JSON.stringify(fernFahrt)) { fernFahrt = j.fahrt; holeFahrt(); }
     delete DATEN.fehler.kalender;
   } catch(e) {
     DATEN.fehler.kalender = 'Kalender: ' + e.message;
@@ -491,6 +492,10 @@ function tagesPlan(tag, opt){
 
 /* ---------- Fahrzeit mit Verkehr (TomTom) ---------- */
 const geoMemo = {};
+let fernFahrt = {};          // Schlüssel/Start/Ziel aus dem Apps Script
+/* Eintrag im Zahnrad geht vor, sonst gilt, was das Apps Script liefert */
+const fahrtKonfig = () => ({ key: EINST.tomtom || fernFahrt.key || '',
+  start: EINST.start || fernFahrt.start || '', ziel: EINST.ziel || fernFahrt.ziel || '' });
 async function tomtomJson(url){
   const r = await fetch(url, { cache: 'no-store' });
   if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'TomTom-Schlüssel abgelehnt' : 'HTTP ' + r.status);
@@ -501,7 +506,7 @@ async function koordinate(adresse){
   if (direkt) return direkt[1] + ',' + direkt[2];
   if (!geoMemo[adresse]) {
     const j = await tomtomJson(`https://api.tomtom.com/search/2/geocode/${encodeURIComponent(adresse)}.json`
-      + `?limit=1&countrySet=DE&key=${encodeURIComponent(EINST.tomtom)}`);
+      + `?limit=1&countrySet=DE&key=${encodeURIComponent(fahrtKonfig().key)}`);
     const p = j.results && j.results[0] && j.results[0].position;
     if (!p) throw new Error('Adresse nicht gefunden');
     geoMemo[adresse] = p.lat + ',' + p.lon;
@@ -513,12 +518,13 @@ async function holeFahrt(){
   clearTimeout(fahrtNeu);
   const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
   if (istAbwesend()) return;
-  if (!m || !lage(m).an || !EINST.tomtom || !EINST.ziel) { delete DATEN.fehler.fahrt; return; }
+  const k = fahrtKonfig();
+  if (!m || !lage(m).an || !k.key || !k.ziel) { delete DATEN.fehler.fahrt; return; }
   try {
-    const von = EINST.start ? await koordinate(EINST.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
-    const nach = await koordinate(EINST.ziel);
+    const von = k.start ? await koordinate(k.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
+    const nach = await koordinate(k.ziel);
     const j = await tomtomJson(`https://api.tomtom.com/routing/1/calculateRoute/${von}:${nach}/json`
-      + `?traffic=true&travelMode=car&computeTravelTimeFor=all&key=${encodeURIComponent(EINST.tomtom)}`);
+      + `?traffic=true&travelMode=car&computeTravelTimeFor=all&key=${encodeURIComponent(k.key)}`);
     const z = j.routes[0].summary;
     const ohne = z.noTrafficTravelTimeInSeconds ?? (z.travelTimeInSeconds - (z.trafficDelayInSeconds || 0));
     DATEN.fahrt = { sek: z.travelTimeInSeconds, stauMin: Math.max(0, Math.round((z.travelTimeInSeconds - ohne) / 60)), stand: Date.now() };
@@ -574,7 +580,7 @@ const MODULE = {
 
   fahrzeit: {
     render(opt){
-      if (!EINST.tomtom || !EINST.ziel) return `<div class="fz-info">Fahrzeit: TomTom-Schlüssel und Ziel im Zahnrad eintragen</div>`;
+      if (!fahrtKonfig().key || !fahrtKonfig().ziel) return `<div class="fz-info">Fahrzeit: TomTom-Schlüssel und Ziel im Zahnrad eintragen</div>`;
       const f = DATEN.fahrt;
       if (!f || Date.now() - f.stand > 20 * 60000) return '';          // veraltete Werte nicht anzeigen
       const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';

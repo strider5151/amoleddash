@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.10.1 · 2026-12-01 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.11.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -46,7 +46,7 @@ body.zeiger{cursor:default}
 .modul{min-width:0;max-width:100%;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,1));transform-origin:var(--ox,left) var(--oy,top)}
 .modul:empty{display:none}
 .modul-termine{width:47vw}
-.modul-wetter,.modul-abfahrt,.modul-fahrzeit{width:max-content}
+.modul-akku,.modul-wetter,.modul-abfahrt,.modul-fahrzeit{width:max-content}
 .slot[data-p$="m"] .w-jetzt{justify-content:center}
 .slot[data-p$="r"] .w-jetzt{justify-content:flex-end}
 .slot[data-p$="m"] .t-liste{text-align:left}
@@ -65,6 +65,11 @@ body.zeiger{cursor:default}
 .uhr-zeit{font-weight:200;font-size:30vmin;width:max-content;white-space:nowrap;line-height:.82;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-left:-.04em}
 .uhr-zeit .sek{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.15em}
 .uhr-datum{margin-top:1.6vmin;font-size:7vmin;white-space:nowrap;line-height:1.1;color:var(--dim);font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+
+/* Akku */
+.akku{display:flex;align-items:center;gap:1.6vmin;color:var(--dim);font-size:clamp(14px,5vmin,36px);line-height:1;font-variant-numeric:tabular-nums}
+.akku svg{width:2em;height:1em;flex:none}
+.akku.leer{color:var(--alarm)}
 
 /* Losfahren / Aufstehen */
 .abf{border-left:4px solid var(--akzent);padding:2px 0 2px 3vmin;text-align:left;white-space:nowrap}
@@ -248,7 +253,7 @@ body.editor #zahnrad{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.10.1 · 01.12.2026',
+  version: '0.11.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -262,6 +267,7 @@ const CONFIG = {
   // pos: o|m|u (oben, Mitte, unten) + l|m|r (links, Mitte, rechts)  ·  nacht: bleibt nachts sichtbar
   module: [
     { modul: 'uhr',     name: 'Uhrzeit & Datum', an: true,  pos: 'or', nacht: true,  optionen: { sekunden: false } },
+    { modul: 'akku',    name: 'Akku',            an: true,  pos: 'ol', nacht: false, optionen: { warnUnter: 15 } },
     { modul: 'wetter',  name: 'Wetter',          an: true,  pos: 'ol', nacht: false, optionen: { stunden: 4, schritt: 2, frostUnter: 5, goldenHourMin: 60 } },
     { modul: 'termine', name: 'Termine',         an: true,  pos: 'ur', nacht: false, optionen: { anzahl: 3, ganztaegig: false, ausblenden: [] } },
     { modul: 'abfahrt', name: 'Losfahren / Aufstehen', an: true, pos: 'ul', nacht: false, optionen: {
@@ -590,6 +596,19 @@ const MODULE = {
     }
   },
 
+  /* Akkustand: Symbol füllt sich passend, unter der Warnschwelle rot, Blitz = lädt */
+  akku: {
+    render(opt){
+      if (STROM.akku === null) return '';
+      const p = Math.round(STROM.akku * 100), breite = Math.max(p ? 1.5 : 0, 38 * p / 100).toFixed(1);
+      const blitz = STROM.laedt ? '<path d="M24 3 L16 13.5 h6 L19.5 21 L29 10 h-6 z" fill="#ffd23f" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>' : '';
+      return `<div class="akku${p < opt.warnUnter ? ' leer' : ''}">
+        <svg viewBox="0 0 48 24"><rect x="1.5" y="3" width="42" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <rect x="44.5" y="8.5" width="3" height="7" rx="1.2" fill="currentColor"/>
+        <rect x="3.5" y="5" width="${breite}" height="14" rx="2.2" fill="currentColor"/>${blitz}</svg><span>${p}</span></div>`;
+    }
+  },
+
   wetter: {
     render(opt){
       const w = DATEN.wetter;
@@ -690,7 +709,6 @@ function zeichneAlles(){
   pruefeNacht();
   passeUhr();
   const info = Object.values(DATEN.fehler);
-  if (STROM.laedt === false && STROM.akku !== null) info.push(`Akku ${Math.round(STROM.akku * 100)} %`);
   $('#status').textContent = info.join(' · ');
 }
 

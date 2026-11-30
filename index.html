@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.3.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.4.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -86,8 +86,10 @@ body.zeiger{cursor:default}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
 body.nacht .modul[data-nacht="aus"]{display:none}
-body.nacht .uhr-zeit{font-size:clamp(70px,24vmin,230px)}
-body.nacht #buehne{grid-template-columns:1fr;grid-template-areas:"links" "rechts";align-content:center;justify-items:center;text-align:center}
+body.nacht .uhr-zeit{font-size:min(36vw,78vh);font-weight:200;letter-spacing:-.04em}
+body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
+body.nacht #buehne{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+body.nacht .region:not(:has(.modul[data-nacht="an"])){display:none}
 body.nacht .region{align-items:center}
 
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
@@ -173,7 +175,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.3.0 · 30.11.2026',
+  version: '0.4.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -186,7 +188,7 @@ const CONFIG = {
   // region: 'links' | 'rechts'   ·   nacht: true = bleibt im Nachtmodus sichtbar
   module: [
     { modul: 'uhr',     region: 'links',  nacht: true,  optionen: { sekunden: false } },
-    { modul: 'abfahrt', region: 'links',  nacht: true,  optionen: { vorlaufStunden: 14, pufferMin: 10,
+    { modul: 'abfahrt', region: 'links',  nacht: false,  optionen: { vorlaufStunden: 14, pufferMin: 10,
         titel: ['Zur Arbeit fahren'] } },           // Termine mit diesem Titel = Abfahrtszeit selbst
     { modul: 'wetter',  region: 'rechts', nacht: false, optionen: { stunden: 5, schritt: 3 } },
     { modul: 'termine', region: 'rechts', nacht: false, optionen: { anzahl: 5,
@@ -194,7 +196,7 @@ const CONFIG = {
   ],
 
   // OLED-Schutz
-  pixelShift: { an: true, sekunden: 90, maxPx: 4 },
+  pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 14 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
     von: '22:30', bis: '06:15',
     helligkeit: 0.45,          // 1 = normal, 0.3 = sehr dunkel (schwarzes Overlay)
@@ -286,7 +288,10 @@ async function holeWetter(){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     DATEN.wetter = await r.json();
     delete DATEN.fehler.wetter;
-  } catch(e) { DATEN.fehler.wetter = 'Wetter: ' + e.message; }
+  } catch(e) {
+    DATEN.fehler.wetter = 'Wetter: ' + e.message;
+    setTimeout(holeWetter, 60000);          // z. B. WLAN nach Neustart noch nicht da
+  }
   zeichneAlles();
 }
 
@@ -313,7 +318,10 @@ async function holeTermine(){
     if (j.fehler) throw new Error(j.fehler);
     DATEN.termine = j.termine || []; DATEN.demo = false;
     delete DATEN.fehler.kalender;
-  } catch(e) { DATEN.fehler.kalender = 'Kalender: ' + e.message; }
+  } catch(e) {
+    DATEN.fehler.kalender = 'Kalender: ' + e.message;
+    setTimeout(holeTermine, 60000);
+  }
   zeichneAlles();
 }
 
@@ -492,7 +500,7 @@ function pruefeStrom(){
 function pixelShift(){
   const b = $('#buehne');
   if (!pixelAn()) { b.style.transform = ''; return; }
-  const m = CONFIG.pixelShift.maxPx, r = () => Math.round((Math.random() * 2 - 1) * m);
+  const m = document.body.classList.contains('nacht') ? CONFIG.pixelShift.nachtMaxPx : CONFIG.pixelShift.maxPx, r = () => Math.round((Math.random() * 2 - 1) * m);
   b.style.transform = `translate(${r()}px, ${r()}px)`;
 }
 
@@ -560,7 +568,7 @@ function oeffnePanel(){
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
-  $('#nachtInfo').textContent = `Nachtmodus ${CONFIG.nacht.von}–${CONFIG.nacht.bis}: nur Uhr und Abfahrt, gedimmt. Endet ${CONFIG.nacht.abfahrtWeckt} Min vor einer Abfahrt.`;
+  $('#nachtInfo').textContent = `Nachtmodus ${CONFIG.nacht.von}–${CONFIG.nacht.bis}: nur große Uhr, gedimmt. Endet ${CONFIG.nacht.abfahrtWeckt} Min vor einer Abfahrt.`;
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);

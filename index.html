@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.5.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.6.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -175,7 +175,7 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.5.0 · 30.11.2026',
+  version: '0.6.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -205,6 +205,7 @@ const CONFIG = {
     abfahrtWeckt: 60,          // ohne Routine-Termin: so viele Minuten vor einer Abfahrt endet die Nacht
   },
   wetterAktualisierenMin: 15,
+  updatePruefenMin: 10,        // sucht online nach einer neuen Version und lädt sie selbst
 
   // Automatik: Ladekabel ab (Strom zu Hause aus) = du bist weg
   strom: {
@@ -562,7 +563,18 @@ async function wachHalten(){
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); } }
   catch(e) { /* nur über https/localhost möglich */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); pruefeUpdate(); } });
+
+/* Automatisches Update: neue Version online? → selbst neu laden (am Cache vorbei) */
+const eigeneVersion = CONFIG.version.split(' ')[0];
+async function pruefeUpdate(){
+  if (location.protocol !== 'https:') return;
+  try {
+    const r = await fetch(location.pathname + '?pruefen=' + Date.now(), { cache: 'no-store' });
+    const m = (await r.text()).match(/version: '(\d+\.\d+\.\d+)/);
+    if (m && m[1] !== eigeneVersion) location.replace(location.pathname + '?v=' + m[1]);
+  } catch(e) {}
+}
 
 function vollbild(){
   const d = document.documentElement;
@@ -653,6 +665,8 @@ setInterval(zeichneAlles, 1000);
 setInterval(holeWetter, CONFIG.wetterAktualisierenMin * 60000);
 setInterval(holeTermine, CONFIG.kalender.aktualisierenMin * 60000);
 setInterval(pixelShift, CONFIG.pixelShift.sekunden * 1000);
+setInterval(pruefeUpdate, CONFIG.updatePruefenMin * 60000);
+setTimeout(pruefeUpdate, 15000);
 pixelShift();
 wachHalten();
 stromStart();

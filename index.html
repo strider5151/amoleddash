@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.2.0 · 2026-11-30 -->
+<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.3.0 · 2026-11-30 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -138,10 +138,10 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
 
     <h3>Google Kalender</h3>
     <label for="eUrl">Apps-Script-Adresse (…/exec)</label>
-    <input type="text" id="eUrl" placeholder="leer = Demo-Termine" autocomplete="off" spellcheck="false">
+    <input type="text" id="eUrl" placeholder="leer = Standard-Adresse aus CONFIG" autocomplete="off" spellcheck="false">
     <label for="eToken">Token</label>
     <input type="password" id="eToken" autocomplete="off">
-    <p class="hinweis">Einrichtung steht in <i>apps-script.gs</i>. Ohne Adresse zeigt die Seite Demo-Termine.</p>
+    <p class="hinweis">Einrichtung steht in <i>apps-script.gs</i>. Ohne Token zeigt die Seite Demo-Termine.</p>
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
@@ -173,12 +173,14 @@ body.zeiger #zahnrad{opacity:1;pointer-events:auto}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.2.0 · 30.11.2026',
+  version: '0.3.0 · 30.11.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
   // Kann auch im Zahnrad-Menü eingetragen werden (wird dann im Browser gespeichert).
-  kalender: { url: '', token: '', aktualisierenMin: 5 },
+  // Die Adresse darf öffentlich sein, ohne Token liefert sie nichts. Den Token NIE hier eintragen!
+  kalender: { url: 'https://script.google.com/macros/s/AKfycbythDaAv2h36lXUe3nmRWogLnoJcw-bUBPCnSAcVwVcgpSumLLkLUVNfOAGxy4AGkaH/exec',
+              token: '', aktualisierenMin: 5 },
 
   // Module wie beim MagicMirror: Reihenfolge = Reihenfolge in der Region.
   // region: 'links' | 'rechts'   ·   nacht: true = bleibt im Nachtmodus sichtbar
@@ -214,6 +216,17 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, nachtTest:false, abwTest:false }, ladeEinst());
+
+/* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
+   speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
+(function einrichtungsLink(){
+  if (!location.hash.includes('kal=')) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('kal')) EINST.url = p.get('kal').trim();
+  if (p.get('token')) EINST.token = p.get('token').trim();
+  schreibEinst(EINST);
+  history.replaceState(null, '', location.pathname + location.search);
+})();
 const kalUrl   = () => EINST.url   || CONFIG.kalender.url;
 const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
@@ -293,7 +306,7 @@ function demoTermine(){
 async function holeTermine(){
   if (istAbwesend()) return;
   const url = kalUrl();
-  if (!url) { DATEN.termine = demoTermine(); DATEN.demo = true; zeichneAlles(); return; }
+  if (!url || !kalToken()) { DATEN.termine = demoTermine(); DATEN.demo = true; zeichneAlles(); return; }
   try {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(kalToken()), { cache: 'no-store' });
     const j = await r.json();

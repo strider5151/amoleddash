@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.15.0 · 2026-12-01 -->
+<!-- AmoledDash · v0.16.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -70,6 +70,7 @@ body.zeiger{cursor:default}
 .abf-label{font-size:clamp(15px,5.6vmin,42px);color:var(--dim);font-weight:300;line-height:1.2}
 .abf-haupt{font-size:clamp(28px,11vmin,84px);font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
 .abf-haupt b{font-weight:500;color:var(--akzent)}
+.abf-haupt i{font-style:normal}
 .abf.bald .abf-haupt b{color:var(--warn)}
 .abf.jetzt .abf-haupt b{color:var(--alarm)}
 
@@ -132,14 +133,84 @@ body.nacht .slot:not(:has(.modul[data-nacht="an"])){display:none}
 body.nacht .modul-uhr{width:100%}
 
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
-body.abwesend #buehne,body.abwesend #status{visibility:hidden}
+body.abwesend #buehne,body.abwesend #karussell,body.abwesend #status{visibility:hidden}
+
+/* Karussell: ein Block pro Seite, passeSeite() skaliert ihn so groß wie möglich (für 2 m Abstand) */
+#karussell{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
+  left:max(34px,env(safe-area-inset-left));right:max(34px,env(safe-area-inset-right));
+  flex-direction:column;transition:transform 3s ease-in-out;font-variant-numeric:tabular-nums}
+body.karussell #karussell{display:flex}
+body.karussell #buehne{display:none}
+#k-kopf{display:flex;justify-content:space-between;align-items:center;height:12vmin;flex:none;color:var(--dim)}
+#k-kopf .akku{font-size:7vmin}
+#k-uhr{margin-left:auto;font-size:11vmin;font-weight:300;line-height:1}
+#k-flaeche{position:relative;flex:1;min-height:0}
+#k-seite{position:absolute;left:50%;top:50%;width:max-content;white-space:nowrap;transform-origin:center}
+#k-punkte{display:flex;justify-content:center;gap:10px;height:14px;flex:none;align-items:center}
+#k-punkte i{width:7px;height:7px;border-radius:50%;background:#2c2a26}
+#k-punkte i.an{background:var(--dim)}
+.k-mitte{display:flex;flex-direction:column;align-items:center}
+.k-zeile{display:flex;align-items:center;justify-content:center;gap:36px}
+.k-dim{color:var(--dim);font-weight:300}
+.k-gross{font-size:420px;font-weight:300;line-height:.85;letter-spacing:-.03em}
+.k-datum{font-size:100px;margin-top:40px;font-weight:300}
+.k-info{font-size:48px;margin-top:20px}
+.k-naechster{font-size:76px;margin-top:30px;max-width:960px;overflow:hidden;text-overflow:ellipsis}
+.k-naechster b{color:var(--akzent);font-weight:500;margin-left:24px}
+.kw-icon{width:250px;height:auto}
+.kw-temp{font-size:260px;font-weight:200;line-height:.85}
+.kw-temp svg{width:70px;height:auto;vertical-align:top}
+.kw-daten{display:grid;grid-template-columns:auto auto;column-gap:48px;row-gap:14px;font-size:64px;text-align:left}
+.kw-std{display:flex;justify-content:center;gap:52px;margin-top:26px}
+.kw-std div{display:flex;flex-direction:column;align-items:center;font-size:56px;line-height:1.1}
+.kw-std svg{width:112px;height:auto}
+.kw-std b{font-size:84px;font-weight:400}
+.kw-std em{font-style:normal;color:#6fb1ff;min-height:1.1em}
+.kw-std .kw-morgen{border-left:3px solid #2c2a26;padding-left:48px}
+.kt{display:grid;grid-template-columns:auto auto;column-gap:56px;row-gap:14px;align-items:baseline}
+.kt-titel{font-size:72px;font-weight:300;max-width:720px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.kt-zeit{font-size:72px;text-align:right;color:var(--dim)}
+.kt-zeit small{font-size:.55em;color:var(--faint);margin-right:18px}
+.kt-titel.erster{color:var(--text)}
+.kt-zeit.erster{color:var(--akzent)}
+.kt-ganz{font-size:44px;margin-top:30px;text-align:center;max-width:960px;overflow:hidden;text-overflow:ellipsis}
+#k-seite .abf{border-left-width:12px;padding-left:44px}
+#k-seite .abf-label{font-size:80px}
+#k-seite .abf-haupt{font-size:150px;line-height:1.15}
+.kf-haupt{display:flex;align-items:center;gap:44px}
+.kf-haupt svg{width:200px;height:auto}
+.kf-haupt b{font-size:240px;font-weight:500;line-height:1}
+.kf-ankunft{font-size:104px;font-weight:300;margin-top:24px}
+@media (orientation:portrait){
+  #karussell{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+  .k-gross{font-size:260px}
+  .k-datum{font-size:58px;white-space:normal;max-width:600px;text-align:center}
+  .k-info{font-size:40px;text-align:center;white-space:normal;max-width:600px}
+  .k-naechster{max-width:600px;font-size:48px;display:flex;flex-direction:column;align-items:center}
+  .k-naechster b{margin:0}
+  .kw-oben{flex-direction:column;gap:20px}
+  .kw-daten{grid-template-columns:auto auto;font-size:46px}
+  .kw-std{display:grid;grid-template-columns:repeat(3,auto);gap:24px 44px}
+  .kw-std div{font-size:40px}
+  .kw-std svg{width:90px}
+  .kw-std b{font-size:58px}
+  .kw-std .kw-morgen{border:0;padding:0}
+  .kt{grid-template-columns:auto;row-gap:0;justify-items:center}
+  .kt-titel{max-width:620px;font-size:68px}
+  .kt-zeit{font-size:84px;margin-bottom:30px;line-height:1.1}
+  .kt-ganz{max-width:620px;white-space:normal}
+  #k-seite .abf-haupt{font-size:120px;white-space:normal;max-width:600px}
+  #k-seite .abf-haupt i{display:none}
+  #k-seite .abf-haupt b{display:block}
+  .kf-haupt{flex-direction:column;gap:10px}
+}
 
 /* Bedienung (Schalter + Zahnrad): nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
 #bedienung{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
   display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
 body.zeiger #bedienung{opacity:1;pointer-events:auto}
 #modus{display:flex;padding:3px;gap:2px;background:#141412;border-radius:26px}
-#modus button{min-width:62px;height:42px;padding:0 12px;border:0;border-radius:22px;background:none;color:#8a857c;font:inherit;font-size:15px;cursor:pointer}
+#modus button{min-width:52px;height:42px;padding:0 11px;border:0;border-radius:22px;background:none;color:#8a857c;font:inherit;font-size:15px;cursor:pointer}
 #modus button[aria-pressed="true"]{background:#f0b46a;color:#1a1204;font-weight:600}
 #zahnrad{width:48px;height:48px;border-radius:50%;border:0;background:#141412;color:var(--dim);display:grid;place-items:center}
 #zahnrad svg{width:24px;height:24px}
@@ -173,6 +244,7 @@ body.editor #bedienung{display:none}
 .p-box label{display:block;font-size:14px;margin:10px 0 4px;color:#c9c3b8}
 .p-box input[type=text],.p-box input[type=password]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px}
 .p-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.p-box select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px}
 .p-zeile input[type=checkbox]{width:24px;height:24px;accent-color:#f0b46a}
 .knopf{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2a2925;background:#1b1a17;color:#e9e4da;font-size:15px;cursor:pointer}
 .knopf.haupt{background:#f0b46a;color:#1a1204;border-color:#f0b46a;font-weight:600}
@@ -210,6 +282,11 @@ body.editor #bedienung{display:none}
 <body>
 <div id="raster"></div>
 <div id="buehne"></div>
+<div id="karussell">
+  <div id="k-kopf"><div id="k-akku"></div><div id="k-uhr"></div></div>
+  <div id="k-flaeche"><div id="k-seite"></div></div>
+  <div id="k-punkte"></div>
+</div>
 <div id="leiste">
   <button class="knopf haupt" id="editorFertig">Fertig</button>
   <button class="knopf" id="editorStandard">Standard</button>
@@ -219,7 +296,7 @@ body.editor #bedienung{display:none}
 
 <div id="bedienung">
 <div id="modus" role="group" aria-label="Anzeigemodus">
-  <button data-modus="auto">Auto</button><button data-modus="nacht">Nacht</button><button data-modus="info">Info</button>
+  <button data-modus="auto">Auto</button><button data-modus="nacht">Nacht</button><button data-modus="karussell">Karussell</button><button data-modus="info">Übersicht</button>
 </div>
 <button id="zahnrad" aria-label="Einstellungen">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -247,6 +324,12 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Strom-Automatik</span><input type="checkbox" id="eStrom"></div>
     <div class="p-zeile"><span>Abwesend simulieren (Test)</span><input type="checkbox" id="eAbw"></div>
     <p class="hinweis" id="stromInfo"></p>
+
+    <h3>Karussell</h3>
+    <div class="p-zeile"><span>Sekunden pro Seite</span><select id="eTakt" aria-label="Sekunden pro Seite"></select></div>
+    <div class="p-zeile"><span>Tagesansicht bei „Auto“</span><select id="eTag" aria-label="Tagesansicht bei Auto">
+      <option value="karussell">Karussell</option><option value="info">Übersicht</option></select></div>
+    <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter.</p>
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
@@ -288,7 +371,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.15.0 · 01.12.2026',
+  version: '0.16.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -312,6 +395,11 @@ const CONFIG = {
     { modul: 'fahrzeit', name: 'Fahrzeit mit Stau', an: true, pos: 'ul', nacht: false, optionen: { stauAbMin: 5, dichtAbMin: 15 } },
   ],
 
+  // Anzeige: 'auto' | 'nacht' | 'karussell' | 'info' (Übersicht) – gilt, bis am Schalter etwas anderes gewählt wird
+  standardModus: 'karussell',
+  karussell: { sekunden: 10, wahl: [5, 8, 10, 15, 20, 30, 60], autoTag: 'karussell',
+    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'], termine: 4, stunden: 5 },
+
   // Urlaubs-Schalter im Zahnrad: diese Module sind dann an, alle anderen erst nach Antippen
   // Er schaltet sich auch selbst, solange ein ganztägiger Kalendertermin mit diesem Wort läuft.
   urlaub: { module: ['uhr', 'wetter'], kalenderWort: 'Urlaub' },
@@ -319,7 +407,6 @@ const CONFIG = {
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
-    standardModus: 'info',     // 'auto' | 'nacht' | 'info' – gilt, bis am Schalter etwas anderes gewählt wird
     von: '22:30',
     endeBeiTermin: ['Morgen Routine'],   // Nacht endet, wenn dieser Termin beginnt
     bis: '06:15',              // Ersatz, wenn es am Morgen keinen solchen Termin gibt
@@ -343,7 +430,7 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
@@ -359,7 +446,12 @@ const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null
 const kalUrl   = () => EINST.url   || CONFIG.kalender.url;
 const kalToken = () => EINST.token || CONFIG.kalender.token;
 const pixelAn  = () => EINST.pixel === null ? CONFIG.pixelShift.an : EINST.pixel;
-const modus       = () => EINST.modus || CONFIG.nacht.standardModus;
+const modus       = () => EINST.modus || CONFIG.standardModus;
+const takt        = () => EINST.takt || CONFIG.karussell.sekunden;
+const tagBeiAuto  = () => EINST.tag || CONFIG.karussell.autoTag;
+const tagAnsicht  = () => modus() === 'auto' ? tagBeiAuto() : modus();
+/* ab v0.16 ist das Karussell Standard: die frühere Wahl „Info“ einmalig zurücksetzen */
+if (!EINST.v16) { if (EINST.modus === 'info') EINST.modus = null; EINST.v16 = true; schreibEinst(EINST); }
 const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
 const lageNormal = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
 /* Ein/Aus im Urlaub: eigene Liste, das normale Layout bleibt unberührt */
@@ -472,9 +564,9 @@ async function holeWetter(){
   if (istAbwesend()) return;
   const o = CONFIG.ort;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}`
-    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day'
+    + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m'
     + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day'
-    + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max'
+    + '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,weather_code'
     + `&timezone=${encodeURIComponent(o.tz)}&forecast_days=2`;
   try {
     const r = await fetch(u, { cache: 'no-store' });
@@ -597,7 +689,7 @@ async function holeFahrt(){
       + `?traffic=true&travelMode=car&computeTravelTimeFor=all&key=${encodeURIComponent(k.key)}`);
     const z = j.routes[0].summary;
     const ohne = z.noTrafficTravelTimeInSeconds ?? (z.travelTimeInSeconds - (z.trafficDelayInSeconds || 0));
-    DATEN.fahrt = { sek: z.travelTimeInSeconds, stauMin: Math.max(0, Math.round((z.travelTimeInSeconds - ohne) / 60)), stand: Date.now() };
+    DATEN.fahrt = { sek: z.travelTimeInSeconds, stauMin: Math.max(0, Math.round((z.travelTimeInSeconds - ohne) / 60)), meter: z.lengthInMeters, stand: Date.now() };
     delete DATEN.fehler.fahrt;
   } catch(e) {
     DATEN.fehler.fahrt = 'Fahrzeit: ' + e.message;
@@ -636,7 +728,7 @@ const MODULE = {
       if (heute.fahren && start && n >= start && n < ende) {
         const rest = Math.ceil((heute.fahren - n) / 60000);
         return kasten('Zur Arbeit fahren',
-          `${hm(heute.fahren)} · <b>${rest <= 0 ? 'jetzt' : 'in ' + dauer(rest)}</b>`,
+          `${hm(heute.fahren)} <i>·</i> <b>${rest <= 0 ? 'jetzt' : 'in ' + dauer(rest)}</b>`,
           rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '');
       }
       // Abends (ab 19:00) bis zum Beginn der Routine: Aufstehen
@@ -644,7 +736,7 @@ const MODULE = {
       if (heute.routine && n < heute.routine && heute.routine.getHours() < 12) wecken = heute.routine;
       else if (n.getHours() * 60 + n.getMinutes() >= minDesTages(opt.aufstehenAb)) wecken = morgen.routine;
       if (!wecken) return '';
-      return kasten('Aufstehen in', `<b>${dauer(Math.ceil((wecken - n) / 60000))}</b> · ${hm(wecken)}`);
+      return kasten('Aufstehen in', `<b>${dauer(Math.ceil((wecken - n) / 60000))}</b> <i>·</i> ${hm(wecken)}`);
     }
   },
 
@@ -773,10 +865,144 @@ function zeichneAlles(){
     x.el.hidden = !sichtbar(x.def);
   }
   pruefeNacht();
+  zeichneKarussell();
   passeUhr();
   const info = Object.values(DATEN.fehler);
   $('#status').textContent = info.join(' · ');
 }
+
+/* =====================================================================
+   Karussell: je eingeschaltetem Modul eine Vollbildseite mit mehr Infos
+   ===================================================================== */
+const modulDef = id => CONFIG.module.find(m => m.modul === id);
+const langDatum = d => `${TAGE[d.getDay()]}, ${d.getDate()}. ${MONATE[d.getMonth()]}`;
+function kalenderwoche(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+}
+const kommende = () => (DATEN.termine || []).filter(t => !t.ganztag && new Date(t.start) > new Date());
+const tagKurz = d => gleicherTag(d, new Date()) ? '' : TAGE[d.getDay()].slice(0, 2).toUpperCase();
+
+const SEITEN = {
+  uhr(){
+    const n = new Date(), t = kommende()[0];
+    return `<div class="k-mitte"><div class="k-gross">${hm(n)}</div><div class="k-datum">${langDatum(n)} <span class="k-dim">· KW ${kalenderwoche(n)}</span></div>
+      ${t ? `<div class="k-naechster">${esc(t.titel)}<b>${tagKurz(new Date(t.start))} ${hm(new Date(t.start))}</b></div>` : ''}</div>`;
+  },
+  wetter(){
+    const w = DATEN.wetter; if (!w) return '';
+    const c = w.current, d = w.daily, h = w.hourly, n = new Date(), opt = modulDef('wetter').optionen;
+    const tagKey = `${n.getFullYear()}-${zwei(n.getMonth()+1)}-${zwei(n.getDate())}`;
+    const di = Math.max(0, d.time.indexOf(tagKey));
+    let i0 = h.time.indexOf(`${tagKey}T${zwei(n.getHours())}:00`); if (i0 < 0) i0 = 0;
+    const gh = (opt.goldenHourMin || 60) * 60000, auf = new Date(d.sunrise[di]), unter = new Date(d.sunset[di]);
+    const golden = (n >= unter - gh && n < unter) || (n >= auf && n < auf.getTime() + gh);
+    let std = '';
+    for (let k = 1; k <= CONFIG.karussell.stunden; k++) {
+      const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
+      const r = h.precipitation_probability ? h.precipitation_probability[i] : 0;
+      std += `<div><span class="k-dim">${h.time[i].slice(11, 13)} Uhr</span>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
+        <b>${Math.round(h.temperature_2m[i])}°</b><em>${r >= 20 ? r + ' %' : ''}</em></div>`;
+    }
+    const zahl = (v, einheit) => v === undefined || v === null ? '' : `${Math.round(v)}${einheit}`;
+    const m = di + 1;
+    if (d.time[m]) std += `<div class="kw-morgen"><span class="k-dim">Morgen</span>${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
+      <b class="w-max">${Math.round(d.temperature_2m_max[m])}°</b><span class="w-min">${Math.round(d.temperature_2m_min[m])}°</span></div>`;
+    return `<div class="k-mitte"><div class="k-zeile kw-oben">
+        ${wetterIcon(c.weather_code, c.is_day, { klasse: 'kw-icon', golden, zeit: n })}
+        <div class="kw-temp">${Math.round(c.temperature_2m)}°${c.temperature_2m < (opt.frostUnter ?? 5) ? frostSvg() : ''}</div>
+        <div class="kw-daten">
+          <span><span class="w-min">${Math.round(d.temperature_2m_min[di])}°</span> <span class="k-dim">/</span> <span class="w-max">${Math.round(d.temperature_2m_max[di])}°</span></span>
+          <span class="k-dim">gefühlt ${zahl(c.apparent_temperature, '°')}</span>
+          <span class="k-dim">${zahl(c.relative_humidity_2m, ' % Feuchte')}</span>
+          <span class="k-dim">${zahl(c.wind_speed_10m, ' km/h Wind')}</span>
+          <span class="k-dim">Sonne ${d.sunrise[di].slice(11)}</span>
+          <span class="k-dim">bis ${d.sunset[di].slice(11)}</span>
+        </div></div>
+      <div class="kw-std">${std}</div></div>`;
+  },
+  termine(){
+    if (!DATEN.termine) return '';
+    const liste = kommende().slice(0, CONFIG.karussell.termine), jetzt = Date.now();
+    const ganz = DATEN.termine.filter(t => t.ganztag && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)).map(t => esc(t.titel));
+    if (!liste.length && !ganz.length) return '';
+    let html = '<div class="k-mitte"><div class="kt">';
+    liste.forEach((t, i) => {
+      const d = new Date(t.start), kl = i === 0 ? ' erster' : '', tag = tagKurz(d);
+      html += `<div class="kt-titel${kl}">${esc(t.titel)}</div><div class="kt-zeit${kl}">${tag ? `<small>${tag}</small>` : ''}${hm(d)}</div>`;
+    });
+    return html + '</div>' + (ganz.length ? `<div class="kt-ganz k-dim">Heute: ${ganz.join(' · ')}</div>` : '') + '</div>';
+  },
+  abfahrt(){
+    const opt = modulDef('abfahrt').optionen, kasten = MODULE.abfahrt.render(opt);
+    if (!kasten) return '';
+    // dazu die nächsten Eckzeiten
+    const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
+    const plan = heute.arbeit && heute.arbeit > n ? heute : tagesPlan(m, opt);
+    const info = [plan.fahren && plan.fahren > n ? `Losfahren ${hm(plan.fahren)}` : '', plan.arbeit && plan.arbeit > n ? `Arbeit ${hm(plan.arbeit)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="k-mitte">${kasten}<div class="k-info k-dim">${info}</div></div>`;
+  },
+  fahrzeit(){
+    const opt = modulDef('fahrzeit').optionen, f = DATEN.fahrt;
+    if (!f || !fahrtKonfig().key || Date.now() - f.stand > 20 * 60000) return '';
+    const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
+    const auto = `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
+    const stau = f.stauMin ? `+${f.stauMin} Min durch Verkehr` : 'freie Fahrt';
+    const km = f.meter ? ` · ${(f.meter / 1000).toFixed(1).replace('.', ',')} km` : '';
+    return `<div class="k-mitte"><div class="kf-haupt">${auto}<b class="${klasse}">${Math.round(f.sek / 60)} Min</b></div>
+      <div class="kf-ankunft">Ankunft ${hm(new Date(Date.now() + f.sek * 1000))}</div><div class="k-info k-dim">${stau}${km}</div></div>`;
+  },
+};
+
+const KARUSSELL = { id: null, seit: 0, html: '', liste: [] };
+const imKarussell = () => !imEditor() && !document.body.classList.contains('nacht') && tagAnsicht() === 'karussell';
+function seiteHtml(id){ try { return SEITEN[id](); } catch(e) { console.error('Karussell', id, e); return ''; } }
+function blaettern(schritt){
+  const l = KARUSSELL.liste; if (!l.length) return;
+  const i = Math.max(0, l.indexOf(KARUSSELL.id));
+  KARUSSELL.id = l[(i + schritt + l.length) % l.length]; KARUSSELL.seit = Date.now();
+}
+function zeichneKarussell(){
+  const an = imKarussell(), vorher = document.body.classList.contains('karussell');
+  document.body.classList.toggle('karussell', an);
+  if (an !== vorher) pixelShift();
+  if (!an) return;
+  // Seiten = eingeschaltete Module, die gerade etwas zu zeigen haben
+  KARUSSELL.liste = CONFIG.karussell.seiten.filter(id => modulDef(id) && lage(modulDef(id)).an && seiteHtml(id));
+  if (!KARUSSELL.liste.length) KARUSSELL.liste = ['uhr'];
+  if (!KARUSSELL.liste.includes(KARUSSELL.id)) { KARUSSELL.id = KARUSSELL.liste[0]; KARUSSELL.seit = Date.now(); }
+  else if (Date.now() - KARUSSELL.seit >= takt() * 1000 - 200) blaettern(1);
+  const html = seiteHtml(KARUSSELL.id);
+  const akku = modulDef('akku');
+  const akkuHtml = akku && sichtbar(akku) ? MODULE.akku.render(akku.optionen) : '';
+  if ($('#k-akku').innerHTML !== akkuHtml) $('#k-akku').innerHTML = akkuHtml;
+  $('#k-uhr').textContent = KARUSSELL.id === 'uhr' ? '' : hm(new Date());
+  const punkte = KARUSSELL.liste.length > 1 ? KARUSSELL.liste.map(id => `<i${id === KARUSSELL.id ? ' class="an"' : ''}></i>`).join('') : '';
+  if ($('#k-punkte').innerHTML !== punkte) $('#k-punkte').innerHTML = punkte;
+  const el = $('#k-seite');
+  if (html !== KARUSSELL.html || el.dataset.id !== KARUSSELL.id) {
+    const neu = el.dataset.id !== KARUSSELL.id;
+    KARUSSELL.html = html; el.dataset.id = KARUSSELL.id; el.innerHTML = html;
+    if (neu && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], 350);   // weich einblenden
+  }
+  passeSeite();
+}
+/* Seite so weit vergrößern, bis Breite oder Höhe ausgefüllt ist */
+function passeSeite(){
+  const el = $('#k-seite'), f = $('#k-flaeche');
+  if (!el.offsetWidth) return;
+  const s = Math.min((f.clientWidth - 8) / el.offsetWidth, (f.clientHeight - 6) / el.offsetHeight);
+  el.style.transform = `translate(-50%,-50%) scale(${s.toFixed(3)})`;
+}
+/* Wischen blättert */
+let wischStart = null;
+document.addEventListener('pointerdown', e => { wischStart = imKarussell() && !e.target.closest('#bedienung,#panel') ? e.clientX : null; });
+document.addEventListener('pointerup', e => {
+  if (wischStart === null) return;
+  const weg = e.clientX - wischStart; wischStart = null;
+  if (Math.abs(weg) > 60) { blaettern(weg < 0 ? 1 : -1); zeichneAlles(); }
+});
 
 /* Uhr so groß wie möglich (halbe Breite bzw. Bildschirmhöhe), Datum deutlich kleiner darunter */
 let uhrStand = '';
@@ -856,10 +1082,10 @@ function pruefeStrom(){
    OLED-Schutz: Pixel-Shift + Nachtmodus
    ===================================================================== */
 function pixelShift(){
-  const b = $('#buehne');
-  if (!pixelAn() || imEditor()) { b.style.transform = ''; return; }
+  const b = $('#buehne'), k = $('#karussell');
+  if (!pixelAn() || imEditor()) { b.style.transform = k.style.transform = ''; return; }
   const m = document.body.classList.contains('nacht') ? CONFIG.pixelShift.nachtMaxPx : CONFIG.pixelShift.maxPx, r = () => Math.round((Math.random() * 2 - 1) * m);
-  b.style.transform = `translate(${r()}px, ${r()}px)`;
+  b.style.transform = k.style.transform = `translate(${r()}px, ${r()}px)`;
 }
 
 /* Ende der aktuellen Nacht: Beginn des Routine-Termins (z. B. „Morgen Routine“),
@@ -981,9 +1207,11 @@ function oeffnePanel(){
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
   const ne = nachtEnde(new Date());
-  $('#nachtInfo').textContent = `Schalter oben: Auto, Nacht oder Info. Auto zeigt ab ${CONFIG.nacht.von} nur die große Uhr, gedimmt. Diese Nacht endet `
+  $('#nachtInfo').textContent = `Schalter oben: Auto, Nacht, Karussell oder Übersicht. Auto zeigt ab ${CONFIG.nacht.von} nur die große Uhr, gedimmt. Diese Nacht endet `
     + `${gleicherTag(ne.zeit, new Date()) ? 'heute' : 'morgen'} um ${hm(ne.zeit)} `
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
+  $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
+  $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);
@@ -1018,6 +1246,9 @@ function uebernehmen(){
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked;
+  const t = Number($('#eTakt').value), tg = $('#eTag').value;
+  EINST.takt = t === CONFIG.karussell.sekunden ? null : t;
+  EINST.tag = tg === CONFIG.karussell.autoTag ? null : tg;
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;

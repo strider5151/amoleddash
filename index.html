@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- Old Phone Dashboard · Schlafzimmer-Modus · v0.14.0 · 2026-12-01 -->
+<!-- AmoledDash · v0.15.0 · 2026-12-01 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Nachttisch</title>
+<title>AmoledDash</title>
 <style>
 :root{
   --bg:#000;
@@ -228,7 +228,7 @@ body.editor #bedienung{display:none}
 
 <div id="panel" role="dialog" aria-label="Einstellungen">
   <div class="p-box">
-    <h2>Nachttisch-Dashboard</h2>
+    <h2>AmoledDash</h2>
     <div class="ver" id="version"></div>
 
     <div class="p-zeile"><span><b>Urlaub</b> (nur Uhr und Wetter)</span><input type="checkbox" id="eUrlaub" aria-label="Urlaub"></div>
@@ -288,7 +288,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.14.0 · 01.12.2026',
+  version: '0.15.0 · 01.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -346,7 +346,7 @@ function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
 
-/* Einrichtungs-Link: …/nachttisch/#kal=<Apps-Script-Adresse>&token=<Token>
+/* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
 (function einrichtungsLink(){
   if (!/(kal|token)=/.test(location.hash)) return;
@@ -1123,7 +1123,7 @@ const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 const ICON_URL = 'data:image/svg+xml,' + encodeURIComponent(ICON_SVG);
 (function manifest(){
   const basis = location.href.split('#')[0];
-  const m = { name: 'Nachttisch-Dashboard', short_name: 'Nachttisch', start_url: basis, scope: basis.replace(/[^/]*$/, ''),
+  const m = { name: 'AmoledDash', short_name: 'AmoledDash', start_url: basis, scope: basis.replace(/[^/]*$/, ''),
     display: 'fullscreen', orientation: 'landscape', background_color: '#000000', theme_color: '#000000',
     icons: [{ src: ICON_URL, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] };
   const l = document.createElement('link'); l.rel = 'manifest';

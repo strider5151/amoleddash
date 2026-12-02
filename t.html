@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- AmoledDash · Zitat teilen · v1.0.0 · 2026-12-02 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a09">
+<meta name="robots" content="noindex">
+<title>Zitat teilen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
+<style>
+:root{--bg:#0b0a09;--karte:#151311;--text:#ece6da;--dim:#948c80;--akzent:#f6a04d;--linie:#26231f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,"Roboto",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;
+  padding:max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.karte{width:100%;max-width:520px;background:var(--karte);border:1px solid var(--linie);border-radius:22px;padding:34px 26px 26px}
+.label{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--akzent);opacity:.8;text-align:center}
+blockquote{font-family:"Fraunces",Georgia,serif;font-size:clamp(24px,7vw,32px);line-height:1.25;color:var(--akzent);text-align:center;margin:22px 0 20px;text-wrap:balance}
+.autor{text-align:center;font-size:17px}
+.autor small{display:block;color:var(--dim);font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:15px;margin-top:4px}
+.strich{width:44px;height:2px;background:var(--akzent);opacity:.5;margin:0 auto 14px;border-radius:2px}
+.knoepfe{display:grid;gap:10px;margin-top:28px}
+button,a.knopf{min-height:52px;border-radius:14px;border:1px solid var(--linie);background:#1d1a17;color:var(--text);font:inherit;font-size:16px;
+  display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;cursor:pointer}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:#1d1003;font-weight:600}
+#meldung{min-height:22px;margin-top:14px;text-align:center;font-size:14px;color:var(--dim)}
+#meldung.ok{color:#8fc9a0}
+</style>
+</head>
+<body>
+<main class="karte">
+  <div class="label">Zitat des Tages</div>
+  <blockquote id="text"></blockquote>
+  <div class="strich"></div>
+  <div class="autor" id="autor"></div>
+  <div class="knoepfe">
+    <button class="haupt" id="teilen">Teilen …</button>
+    <button id="kopieren">Kopieren</button>
+    <a class="knopf" id="whatsapp" target="_blank" rel="noopener">Per WhatsApp senden</a>
+  </div>
+  <div id="meldung"></div>
+</main>
+<script>
+'use strict';
+// Inhalt kommt im Adress-Fragment (#t=…&a=…&q=…), das nie an einen Server geht
+const p = new URLSearchParams(location.hash.slice(1));
+const text = p.get('t') || 'Kein Zitat übergeben.', autor = p.get('a') || '', quelle = p.get('q') || '';
+document.getElementById('text').textContent = '„' + text + '“';
+document.getElementById('autor').textContent = autor;
+if (quelle) { const s = document.createElement('small'); s.textContent = quelle; document.getElementById('autor').appendChild(s); }
+const nachricht = '„' + text + '“' + (autor ? '\n– ' + autor + (quelle ? ', ' + quelle : '') : '');
+const meldung = (m, ok) => { const e = document.getElementById('meldung'); e.textContent = m; e.className = ok ? 'ok' : ''; };
+document.getElementById('whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(nachricht);
+
+async function kopiere(still){
+  try { await navigator.clipboard.writeText(nachricht); meldung('✓ In die Zwischenablage kopiert', true); return true; }
+  catch (e) {
+    try {   // Ersatzweg für ältere Browser
+      const t = document.createElement('textarea'); t.value = nachricht; document.body.appendChild(t); t.select();
+      const ok = document.execCommand('copy'); t.remove();
+      if (ok) { meldung('✓ In die Zwischenablage kopiert', true); return true; }
+    } catch (e2) {}
+    if (!still) meldung('Kopieren ging nicht – Text bitte lange drücken und markieren.');
+    return false;
+  }
+}
+document.getElementById('kopieren').addEventListener('click', () => kopiere(false));
+document.getElementById('teilen').addEventListener('click', async () => {
+  if (navigator.share) { try { await navigator.share({ text: nachricht }); } catch (e) {} }
+  else kopiere(false);
+});
+if (!navigator.share) document.getElementById('teilen').textContent = 'Kopieren & teilen';
+kopiere(true);   // klappt in den meisten Android-Browsern direkt beim Öffnen
+</script>
+</body>
+</html>

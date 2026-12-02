@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.19.0 · 2026-12-02 -->
+<!-- AmoledDash · v0.20.0 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -174,6 +174,7 @@ body.k-qr #k-kopf{display:none}
 .w1-mm i{font-style:normal;color:var(--dim)}
 .wd{display:grid;grid-template-columns:auto auto;gap:.2em .8em;text-align:left}
 .wd-z{display:flex;align-items:center;gap:.1em}
+.wd-z:last-child{grid-column:1/-1;justify-content:center}
 .wd-z b{font-size:.5em;font-weight:500;white-space:nowrap;line-height:1.05}
 .wd-z u{text-decoration:none;font-size:.5em;color:var(--dim);font-weight:400}
 .ic{width:.5em;height:.5em;flex:none}
@@ -372,11 +373,23 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Tagesansicht bei „Auto“</span><select id="eTag" aria-label="Tagesansicht bei Auto">
       <option value="karussell">Karussell</option><option value="info">Übersicht</option></select></div>
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter.</p>
-    <div class="p-zeile"><span>Profil</span><select id="eProfil" aria-label="Profil"><option value="">Standard</option><option value="arbeit">Arbeit</option><option value="leonie">Leonie</option></select></div>
-    <p class="hinweis">Befehle per Adresse, z. B. <i>…/amoleddash/#b=big</i>: big, uebersicht, auto, nacht, uhr, wetter, termine, zitat, morgen, arbeit, leonie, urlaub, urlaub-aus, standard, weiter, zurueck, hell:50.</p>
-    <label style="margin-top:14px">Zusätzliche Seiten</label>
-    <div id="inhaltListe"></div>
-    <p class="hinweis" id="inhaltInfo"></p>
+    <h3>Modi verwalten</h3>
+    <div class="p-zeile"><span>Aktiver Modus</span><select id="eProfil" aria-label="Aktiver Modus"></select></div>
+    <p class="hinweis">Urlaub schaltest du oben bzw. per Kalender ein, „Guten Morgen“ nur per Befehl.</p>
+    <label for="mModus">Modus bearbeiten</label>
+    <select id="mModus" aria-label="Modus bearbeiten"></select>
+    <p class="hinweis">Haken = diese Karussell-Seite läuft in diesem Modus.</p>
+    <div id="mSeiten"></div>
+    <div class="p-zeile"><span>Datum unter der Uhr</span><input type="checkbox" id="mDatum"></div>
+    <div class="p-zeile"><span>Nur heutige Termine (ohne ganztägige)</span><input type="checkbox" id="mHeute"></div>
+    <div class="p-zeile"><span>Von Losfahren nur „Aufstehen in“</span><input type="checkbox" id="mAufstehen"></div>
+    <input type="text" id="mName" placeholder="Name für einen neuen Modus" autocomplete="off" style="margin-top:10px">
+    <div class="knoepfe">
+      <button class="knopf" id="mNeu">Neuer Modus</button>
+      <button class="knopf" id="mLoeschen">Modus löschen</button>
+      <button class="knopf" id="mReset">Zurücksetzen</button>
+    </div>
+    <p class="hinweis" id="mInfo"></p>
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
@@ -418,7 +431,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.19.0 · 02.12.2026',
+  version: '0.20.0 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -456,11 +469,15 @@ const CONFIG = {
     kompliment: { name: 'Kompliment', an: true, abends: true },
   },
   abend: { von: '20:00', bis: '02:00' },
-  // Profile: eigene Seitenauswahl, per Befehl (#b=arbeit, #b=leonie, #b=morgen) oder im Zahnrad wählbar
+  // Modi: Auswahl der Karussell-Seiten (im Zahnrad veränderbar, eigene Modi anlegbar). Befehl: #b=<id>
+  //  datum: false = Uhr ohne Datum · termineHeute = nur heutige Termine, keine ganztägigen · aufstehenNur = bei „Aufstehen“ kein „Zur Arbeit fahren“
   profile: {
-    arbeit: { name: 'Arbeit', seiten: ['uhr', 'abfahrt', 'fahrzeit', 'termine', 'wetter'] },
-    leonie: { name: 'Leonie', seiten: ['uhr', 'wetter', 'termine', 'zitat', 'motivation', 'kompliment'] },
-    morgen: { name: 'Guten Morgen', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'], maxStunden: 3 },   // endet spätestens bei Arbeitsbeginn
+    standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment'] },
+    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'] },
+    leonie:   { name: 'Leonie',   seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment'] },
+    urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment'],
+                datum: false, termineHeute: true, aufstehenNur: true },
+    morgen:   { name: 'Guten Morgen', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'], maxStunden: 3 },   // endet spätestens bei Arbeitsbeginn
   },
   // QR-Code beim Zitat: führt auf t.html (gleiches Repo), dort Kopieren / Teilen
   teilen: { qr: true, url: 'https://strider5151.github.io/amoleddash/t.html',
@@ -497,7 +514,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, profil:null, profilBis:0, fest:null, vorModus:null }, ladeEinst());
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, profil:null, profilBis:0, fest:null, vorModus:null }, ladeEinst());
 
 /* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -960,6 +977,19 @@ function kalenderwoche(d){
 const kommende = () => (DATEN.termine || []).filter(t => !t.ganztag && new Date(t.start) > new Date());
 const tagKurz = d => gleicherTag(d, new Date()) ? '' : TAGE[d.getDay()].slice(0, 2).toUpperCase();
 
+/* Modi: eingebaute (CONFIG.profile) plus Änderungen und eigene aus dem Zahnrad (EINST.modi) */
+function modiAlle(){
+  const m = {};
+  for (const [id, p] of Object.entries(CONFIG.profile)) m[id] = Object.assign({}, p, EINST.modi[id] || {});
+  for (const [id, p] of Object.entries(EINST.modi)) if (!CONFIG.profile[id]) m[id] = Object.assign({ name: id, seiten: [] }, p, { eigen: true });
+  return m;
+}
+function aktiverModusId(){
+  if (EINST.profil === 'morgen') return 'morgen';
+  if (urlaubAktiv()) return 'urlaub';
+  return EINST.profil && modiAlle()[EINST.profil] ? EINST.profil : 'standard';
+}
+const profilDef = () => modiAlle()[aktiverModusId()];
 const toArr = x => Array.isArray(x) ? x : (x ? [x] : []);
 const folie = (inner, klasse = '') => `<div class="k-fit"><div class="k-in ${klasse}">${inner}</div></div>`;
 const dauerHtml = min => min < 60 ? `<b>${min}</b><small>Min</small>`
@@ -988,7 +1018,7 @@ function abfahrtInfo(opt){
 const SEITEN = {
   uhr(){
     const n = new Date();
-    return folie(`<div class="uz"><span>${zwei(n.getHours())}</span><i>:</i><span>${zwei(n.getMinutes())}</span></div><div class="ud">${langDatum(n)}</div>`);
+    return folie(`<div class="uz"><span>${zwei(n.getHours())}</span><i>:</i><span>${zwei(n.getMinutes())}</span></div>${profilDef().datum === false ? '' : `<div class="ud">${langDatum(n)}</div>`}`);
   },
   wetter(){
     const w = DATEN.wetter; if (!w) return '';
@@ -1014,8 +1044,7 @@ const SEITEN = {
     const zelle = (i, v) => `<div class="wd-z">${i}<b>${v}</b></div>`;
     const z = [ok(c.apparent_temperature) ? zelle(IC.t, Math.round(c.apparent_temperature) + '°') : '',
       ok(c.wind_speed_10m) ? zelle(IC.w, Math.round(c.wind_speed_10m) + '<u> km/h</u>') : '',
-      ok(c.relative_humidity_2m) ? zelle(IC.d, Math.round(c.relative_humidity_2m) + '<u> %</u>') : ''].join('')
-      + `<div class="wd-z wd-sonne"><span>${IC.auf}<b>${d.sunrise[di].slice(11)}</b></span><i>/</i><span>${IC.unter}<b>${d.sunset[di].slice(11)}</b></span></div>`;
+      ok(c.relative_humidity_2m) ? zelle(IC.d, Math.round(c.relative_humidity_2m) + '<u> %</u>') : ''].join('');
     f.push(folie(`<div class="wd">${z}</div>`));
     // Goldene Stunde: nach Sonnenaufgang und vor Sonnenuntergang (morgens heißt sie ebenfalls so)
     const ghMin = opt.goldenHourMin || 60, zeit = x => hm(new Date(x));
@@ -1030,15 +1059,16 @@ const SEITEN = {
     }
     if (std) f.push(folie(`<div class="wh">${std}</div>`));
     const m = di + 1;
-    if (d.time[m]) f.push(folie(`<div class="k-label">Morgen</div><div class="wm">${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
+    if (d.time[m] && istAbend()) f.push(folie(`<div class="k-label">Morgen</div><div class="wm">${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
       <b class="w-max">${Math.round(d.temperature_2m_max[m])}°</b><span class="w-min">${Math.round(d.temperature_2m_min[m])}°</span></div>`));
     return f;
   },
   /* vier Termine in drei Folien: je zwei Zeilen, die nach oben weiterrücken */
   termine(){
     if (!DATEN.termine) return '';
-    const liste = kommende().slice(0, CONFIG.karussell.termine), jetzt = Date.now();
-    const ganz = DATEN.termine.filter(t => t.ganztag && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)).map(t => esc(t.titel));
+    const heuteNur = !!profilDef().termineHeute, jetzt = Date.now();
+    const liste = kommende().filter(t => !heuteNur || gleicherTag(new Date(t.start), new Date())).slice(0, CONFIG.karussell.termine);
+    const ganz = heuteNur ? [] : DATEN.termine.filter(t => t.ganztag && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)).map(t => esc(t.titel));
     const zeile = t => { const d = new Date(t.start), tag = tagKurz(d);
       return `<div class="kt2-r"><b>${tag ? tag + ' ' : ''}${hm(d)}</b><span>${esc(t.titel)}</span></div>`; };
     const fenster = liste.length <= 2 ? (liste.length ? [liste] : []) : liste.slice(0, -1).map((_, i) => liste.slice(i, i + 2));
@@ -1047,7 +1077,7 @@ const SEITEN = {
     return f;
   },
   abfahrt(){
-    const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i) return '';
+    const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i || (profilDef().aufstehenNur && !i.wecken)) return '';
     const oben = i.wecken ? dauerHtml(Math.max(0, i.rest)) : (i.rest <= 0 ? '<b>jetzt</b>' : '<small>in</small>' + dauerHtml(i.rest));
     return [folie(`<div class="ab-l">${i.label}</div>`),
             folie(`<div class="ab-o dh ${i.klasse}">${oben}</div><div class="ab-u">${hm(i.zeit)} Uhr</div>`)];
@@ -1101,8 +1131,8 @@ function istAbend(){
   const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = minDesTages(CONFIG.abend.von), b = minDesTages(CONFIG.abend.bis);
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
-const seiteAn = id => CONFIG.inhalte[id] ? inhaltAn(id) && (!CONFIG.inhalte[id].abends || istAbend())
-  : !!modulDef(id) && lage(modulDef(id)).an;
+const seiteAn = id => CONFIG.inhalte[id] ? (!CONFIG.inhalte[id].abends || istAbend())
+  : !!modulDef(id) && lageNormal(modulDef(id)).an;
 
 /* QR-Code (Bibliothek wird erst beim ersten Zitat geladen): öffnet t.html zum Kopieren und Teilen */
 let qrLaedtSeit = 0; const qrMemo = {};
@@ -1150,8 +1180,8 @@ function baueFolge(){
   const f = [];
   if (EINST.fest && SEITEN[EINST.fest]) f.push(...seiteFolien(EINST.fest));          // „Alexa, Uhr groß“: nur diese Seite
   else {
-    const pr = EINST.profil && CONFIG.profile[EINST.profil];
-    for (const id of (pr ? pr.seiten : CONFIG.karussell.seiten)) if (seiteAn(id)) f.push(...seiteFolien(id));
+    const pd = profilDef();
+    for (const id of CONFIG.karussell.seiten) if (pd.seiten.includes(id) && seiteAn(id)) f.push(...seiteFolien(id));
   }
   return f.length ? f : seiteFolien('uhr');
 }
@@ -1222,7 +1252,7 @@ function befehl(roh){
   if (MODUS_NAMEN[b]) { frei(); EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
   else if (b === 'urlaub') { urlaub(true); text = 'Modus Urlaub'; }
   else if (b === 'urlaub-aus') { urlaub(false); text = 'Urlaub aus'; }
-  else if (b === 'arbeit' || b === 'leonie') { frei(); urlaub(false); EINST.profil = b; EINST.modus = 'karussell'; text = 'Modus ' + CONFIG.profile[b].name; }
+  else if (modiAlle()[b] && !['urlaub', 'morgen', 'standard'].includes(b)) { frei(); urlaub(false); EINST.profil = b; EINST.modus = 'karussell'; text = 'Modus ' + modiAlle()[b].name; }
   else if (b === 'morgen') {
     if (EINST.profil !== 'morgen') EINST.vorModus = EINST.modus;
     frei(); EINST.profil = 'morgen'; EINST.modus = 'karussell';
@@ -1479,10 +1509,9 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  $('#eProfil').value = ['arbeit', 'leonie'].includes(EINST.profil) ? EINST.profil : '';
-  $('#inhaltListe').innerHTML = Object.entries(CONFIG.inhalte).map(([id, x]) =>
-    `<div class="p-zeile"><span>${esc(x.name)}${x.abends ? ' <i class="k-dim">· abends</i>' : ''}</span><input type="checkbox" data-inhalt="${id}" aria-label="${esc(x.name)}" ${inhaltAn(id) ? 'checked' : ''}></div>`).join('');
-  $('#inhaltInfo').textContent = `Wechseln jeden Tag. „Abends“ heißt ${CONFIG.abend.von} bis ${CONFIG.abend.bis} Uhr. Den QR-Code beim Zitat mit dem Handy scannen: Es öffnet sich eine Seite zum Kopieren und Teilen. Antippen vergrößert ihn.`;
+  modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
+  fuelleModiListen();
+  $('#eProfil').value = EINST.profil && EINST.profil !== 'morgen' && modiEntwurf[EINST.profil] ? EINST.profil : '';
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);
@@ -1520,12 +1549,19 @@ function uebernehmen(){
   const t = Number($('#eTakt').value), tg = $('#eTag').value;
   EINST.takt = t === CONFIG.karussell.sekunden ? null : t;
   EINST.tag = tg === CONFIG.karussell.autoTag ? null : tg;
+  speichereModus();
+  const neuModi = {};
+  for (const [id, m] of Object.entries(modiEntwurf)) {
+    const o = CONFIG.profile[id], teile = { name: m.name, seiten: m.seiten, datum: m.datum, termineHeute: m.termineHeute, aufstehenNur: m.aufstehenNur };
+    const gleich = o && [...m.seiten].sort().join() === [...o.seiten].sort().join() && (m.datum !== false) === (o.datum !== false)
+      && !!m.termineHeute === !!o.termineHeute && !!m.aufstehenNur === !!o.aufstehenNur;
+    if (!gleich) neuModi[id] = teile;
+  }
+  EINST.modi = neuModi;
   const pr = $('#eProfil').value;
-  if (pr !== (['arbeit', 'leonie'].includes(EINST.profil) ? EINST.profil : '')) { EINST.profil = pr || null; EINST.fest = null; EINST.profilBis = 0; KARUSSELL.id = null; }
-  document.querySelectorAll('#inhaltListe input').forEach(c => {
-    const id = c.dataset.inhalt;
-    if (c.checked === CONFIG.inhalte[id].an) delete EINST.inhalte[id]; else EINST.inhalte[id] = c.checked;
-  });
+  if (pr !== (EINST.profil && EINST.profil !== 'morgen' ? EINST.profil : '') || (EINST.profil && !modiEntwurf[EINST.profil])) {
+    EINST.profil = pr && modiEntwurf[pr] ? pr : null; EINST.fest = null; EINST.profilBis = 0; KARUSSELL.id = null;
+  }
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
@@ -1542,6 +1578,51 @@ function uebernehmen(){
   platziereModule(); pixelShift(); holeTermine(); holeFahrt(); zeichneAlles();
 }
 $('#speichern').addEventListener('click', uebernehmen);
+
+/* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
+let modiEntwurf = {}, modiAktuell = 'standard';
+const SEITEN_NAMEN = { uhr: 'Uhr', wetter: 'Wetter', termine: 'Termine', abfahrt: 'Aufstehen / Losfahren', fahrzeit: 'Fahrzeit', zitat: 'Zitat des Tages (mit QR-Code)',
+  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment' };
+function fuelleModiListen(){
+  const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
+  $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;
+  const vorher = $('#eProfil').value;
+  $('#eProfil').innerHTML = Object.entries(modiEntwurf).filter(([id]) => id !== 'urlaub' && id !== 'morgen').map(([id, m]) => id === 'standard' ? `<option value="">Standard</option>` : opt(id, m)).join('');
+  $('#eProfil').value = vorher;
+  ladeModus(modiAktuell);
+}
+function ladeModus(id){
+  modiAktuell = id; const m = modiEntwurf[id];
+  $('#mSeiten').innerHTML = CONFIG.karussell.seiten.map(s => `<div class="p-zeile"><span>${esc(SEITEN_NAMEN[s] || s)}${CONFIG.inhalte[s] && CONFIG.inhalte[s].abends ? ' <i class="k-dim">· abends</i>' : ''}</span>`
+    + `<input type="checkbox" data-seite="${s}" aria-label="${esc(SEITEN_NAMEN[s] || s)}" ${m.seiten.includes(s) ? 'checked' : ''}></div>`).join('');
+  $('#mDatum').checked = m.datum !== false; $('#mHeute').checked = !!m.termineHeute; $('#mAufstehen').checked = !!m.aufstehenNur;
+  $('#mLoeschen').style.display = m.eigen ? '' : 'none'; $('#mReset').style.display = m.eigen ? 'none' : '';
+  $('#mInfo').textContent = `Befehl für diesen Modus: …/amoleddash/#b=${id}`;
+}
+function speichereModus(){
+  const m = modiEntwurf[modiAktuell]; if (!m) return;
+  m.seiten = [...document.querySelectorAll('#mSeiten input:checked')].map(c => c.dataset.seite);
+  m.datum = $('#mDatum').checked; m.termineHeute = $('#mHeute').checked; m.aufstehenNur = $('#mAufstehen').checked;
+}
+$('#mModus').addEventListener('change', e => { speichereModus(); ladeModus(e.target.value); });
+$('#mNeu').addEventListener('click', () => {
+  const name = $('#mName').value.trim(); if (!name) { $('#mName').focus(); return; }
+  speichereModus();
+  const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell'];
+  let id = name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modus', n = 2;
+  const frei = x => !modiEntwurf[x] && !reserviert.includes(x) && !SEITEN[x];
+  const basis = id; while (!frei(id)) id = basis + '-' + n++;
+  modiEntwurf[id] = { name, seiten: ['uhr', 'wetter'], datum: true, eigen: true };
+  modiAktuell = id; $('#mName').value = ''; fuelleModiListen();
+});
+$('#mLoeschen').addEventListener('click', () => {
+  if (!modiEntwurf[modiAktuell] || !modiEntwurf[modiAktuell].eigen) return;
+  delete modiEntwurf[modiAktuell]; modiAktuell = 'standard'; fuelleModiListen();
+});
+$('#mReset').addEventListener('click', () => {
+  const o = CONFIG.profile[modiAktuell]; if (!o) return;
+  modiEntwurf[modiAktuell] = JSON.parse(JSON.stringify(o)); ladeModus(modiAktuell);
+});
 $('#standardKnopf').addEventListener('click', () => {
   EINST.layout = {}; EINST.urlaubAn = {};
   zeigeModulListe(CONFIG.module.map(m => $('#eUrlaub').checked ? CONFIG.urlaub.module.includes(m.modul) : m.an));

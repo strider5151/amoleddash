@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.16.0 · 2026-12-01 -->
+<!-- AmoledDash · v0.17.0 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>AmoledDash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap">
 <style>
 :root{
   --bg:#000;
@@ -143,17 +145,24 @@ body.karussell #karussell{display:flex}
 body.karussell #buehne{display:none}
 #k-kopf{display:flex;justify-content:space-between;align-items:center;height:12vmin;flex:none;color:var(--dim)}
 #k-kopf .akku{font-size:7vmin}
-#k-uhr{margin-left:auto;font-size:11vmin;font-weight:300;line-height:1}
+#k-uhr{margin-left:auto;font-size:10vmin;font-weight:400;line-height:1;letter-spacing:.02em}
 #k-flaeche{position:relative;flex:1;min-height:0}
 #k-seite{position:absolute;left:50%;top:50%;width:max-content;white-space:nowrap;transform-origin:center}
-#k-punkte{display:flex;justify-content:center;gap:10px;height:14px;flex:none;align-items:center}
-#k-punkte i{width:7px;height:7px;border-radius:50%;background:#2c2a26}
-#k-punkte i.an{background:var(--dim)}
+/* Fortschritt: feine Striche statt Punkte, der aktuelle füllt sich */
+#k-punkte{display:flex;justify-content:center;gap:8px;height:16px;flex:none;align-items:center}
+#k-punkte i{width:26px;height:3px;border-radius:2px;background:#1f1e1b;overflow:hidden}
+#k-punkte i.war{background:#3a3833}
+#k-punkte i.an{width:44px;background:#2a2824}
+#k-punkte i.an b{display:block;height:100%;width:0;background:var(--akzent);opacity:.75;animation:lauf linear forwards}
+@keyframes lauf{to{width:100%}}
 .k-mitte{display:flex;flex-direction:column;align-items:center}
 .k-zeile{display:flex;align-items:center;justify-content:center;gap:36px}
-.k-dim{color:var(--dim);font-weight:300}
+.k-dim{color:var(--dim);font-weight:400}
+/* kleine Überschrift in Kapitälchen-Optik */
+.k-label{font-size:34px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;color:var(--akzent);opacity:.7;margin-bottom:40px;text-align:center}
+.k-trenner{display:block;width:120px;height:3px;border-radius:2px;background:var(--akzent);opacity:.45;margin:52px 0 6px}
 .k-gross{font-size:420px;font-weight:300;line-height:.85;letter-spacing:-.03em}
-.k-datum{font-size:100px;margin-top:40px;font-weight:300}
+.k-datum{font-size:100px;margin-top:40px;font-weight:400}
 .k-info{font-size:48px;margin-top:20px}
 .k-naechster{font-size:76px;margin-top:30px;max-width:960px;overflow:hidden;text-overflow:ellipsis}
 .k-naechster b{color:var(--akzent);font-weight:500;margin-left:24px}
@@ -168,7 +177,7 @@ body.karussell #buehne{display:none}
 .kw-std em{font-style:normal;color:#6fb1ff;min-height:1.1em}
 .kw-std .kw-morgen{border-left:3px solid #2c2a26;padding-left:48px}
 .kt{display:grid;grid-template-columns:auto auto;column-gap:56px;row-gap:14px;align-items:baseline}
-.kt-titel{font-size:72px;font-weight:300;max-width:720px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.kt-titel{font-size:72px;font-weight:400;max-width:720px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 .kt-zeit{font-size:72px;text-align:right;color:var(--dim)}
 .kt-zeit small{font-size:.55em;color:var(--faint);margin-right:18px}
 .kt-titel.erster{color:var(--text)}
@@ -180,8 +189,36 @@ body.karussell #buehne{display:none}
 .kf-haupt{display:flex;align-items:center;gap:44px}
 .kf-haupt svg{width:200px;height:auto}
 .kf-haupt b{font-size:240px;font-weight:500;line-height:1}
-.kf-ankunft{font-size:104px;font-weight:300;margin-top:24px}
+.kf-ankunft{font-size:104px;font-weight:400;margin-top:24px}
+/* Zitat, Motivation, Abendfragen, Kompliment: Serifenschrift, feste Satzbreite */
+.kz,.kq{width:1500px;white-space:normal;display:flex;flex-direction:column;align-items:center;text-align:center}
+.kz-text{font-family:"Fraunces",Georgia,serif;font-weight:400;color:#f6a04d;line-height:1.18;letter-spacing:-.005em;text-wrap:balance}
+.kz-kurz .kz-text{font-size:124px}
+.kz-mittel .kz-text{font-size:100px}
+.kz-lang .kz-text{font-size:80px}
+.kz-fuss{display:flex;align-items:center;justify-content:center;gap:90px;margin-top:56px}
+.kz-autor{display:flex;flex-direction:column;align-items:center;font-size:56px;font-weight:400;color:var(--text);letter-spacing:.02em}
+.kz-strich{width:90px;height:3px;border-radius:2px;background:#f6a04d;opacity:.5;margin-bottom:28px}
+.kz-autor small{font-size:38px;color:var(--dim);margin-top:10px;font-style:italic;font-family:"Fraunces",Georgia,serif}
+.kz-qr{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.kz-qr svg{width:300px;height:300px;border-radius:14px;opacity:.92}
+.kq-frage,.kq-text{font-family:"Fraunces",Georgia,serif;font-weight:400;line-height:1.15;text-wrap:balance}
+.kq-frage{font-size:150px;color:var(--text)}
+.kq-text{font-size:126px;color:var(--text)}
+.kq-warm{color:#f2c79a}
+.kq-hinweis{font-size:54px;color:var(--dim);margin-top:56px;font-weight:400}
+/* großer QR-Code zum Scannen (Antippen) */
+#qr-gross{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;z-index:8;color:var(--dim);font-size:clamp(14px,3.6vmin,22px)}
+#qr-gross.offen{display:flex}
+#qr-gross svg{width:min(82vmin,560px);height:auto;border-radius:12px}
 @media (orientation:portrait){
+  .kz,.kq{width:900px}
+  .kz-kurz .kz-text{font-size:110px}
+  .kz-mittel .kz-text{font-size:90px}
+  .kz-lang .kz-text{font-size:72px}
+  .kz-fuss{flex-direction:column;gap:56px}
+  .kq-frage{font-size:130px}
+  .kq-text{font-size:108px}
   #karussell{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
   .k-gross{font-size:260px}
   .k-datum{font-size:58px;white-space:normal;max-width:600px;text-align:center}
@@ -287,6 +324,7 @@ body.editor #bedienung{display:none}
   <div id="k-flaeche"><div id="k-seite"></div></div>
   <div id="k-punkte"></div>
 </div>
+<div id="qr-gross"></div>
 <div id="leiste">
   <button class="knopf haupt" id="editorFertig">Fertig</button>
   <button class="knopf" id="editorStandard">Standard</button>
@@ -330,6 +368,9 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Tagesansicht bei „Auto“</span><select id="eTag" aria-label="Tagesansicht bei Auto">
       <option value="karussell">Karussell</option><option value="info">Übersicht</option></select></div>
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter.</p>
+    <label style="margin-top:14px">Zusätzliche Seiten</label>
+    <div id="inhaltListe"></div>
+    <p class="hinweis" id="inhaltInfo"></p>
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
@@ -371,7 +412,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.16.0 · 01.12.2026',
+  version: '0.17.0 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -397,8 +438,21 @@ const CONFIG = {
 
   // Anzeige: 'auto' | 'nacht' | 'karussell' | 'info' (Übersicht) – gilt, bis am Schalter etwas anderes gewählt wird
   standardModus: 'karussell',
-  karussell: { sekunden: 10, wahl: [5, 8, 10, 15, 20, 30, 60], autoTag: 'karussell',
-    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'], termine: 4, stunden: 5 },
+  karussell: { sekunden: 13, wahl: [5, 8, 10, 13, 15, 20, 30, 60], autoTag: 'karussell',
+    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation'],
+    termine: 4, stunden: 5 },
+  // Zusätzliche Karussell-Seiten (im Zahnrad abwählbar). abends = nur im Abendfenster.
+  inhalte: {
+    zitat:      { name: 'Zitat des Tages (mit QR-Code)', an: true },
+    motivation: { name: 'Motivation', an: true },
+    dank:       { name: 'Wofür bin ich heute dankbar?', an: true, abends: true },
+    positiv:    { name: 'Was war heute positiv?', an: true, abends: true },
+    kompliment: { name: 'Kompliment', an: true, abends: true },
+  },
+  abend: { von: '20:00', bis: '02:00' },
+  // QR-Code beim Zitat: führt auf t.html (gleiches Repo), dort Kopieren / Teilen
+  teilen: { qr: true, url: 'https://strider5151.github.io/amoleddash/t.html',
+            qrBibliothek: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js' },
 
   // Urlaubs-Schalter im Zahnrad: diese Module sind dann an, alle anderen erst nach Antippen
   // Er schaltet sich auch selbst, solange ein ganztägiger Kalendertermin mit diesem Wort läuft.
@@ -431,7 +485,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{} }, ladeEinst());
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{} }, ladeEinst());
 
 /* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -641,6 +695,7 @@ function tagesPlan(tag, opt){
     const t = (DATEN.termine || []).find(x => !x.ganztag && gesucht.includes(String(x.titel).toLowerCase())
       && gleicherTag(new Date(x.start), tag));
     if (t) plan[name] = t.start;
+    if (t && name === 'arbeit') plan.arbeitEnde = t.ende;
   }
   const alt = planMemo[key] || {}, neu = Object.assign({}, alt, plan);
   if (!DATEN.demo && JSON.stringify(neu) !== JSON.stringify(alt)) {
@@ -649,7 +704,14 @@ function tagesPlan(tag, opt){
     try { localStorage.setItem(PLAN_SPEICHER, JSON.stringify(planMemo)); } catch(e) {}
   }
   const als = v => v ? new Date(v) : null;
-  return { routine: als(neu.routine), fahren: als(neu.fahren), arbeit: als(neu.arbeit) };
+  return { routine: als(neu.routine), fahren: als(neu.fahren), arbeit: als(neu.arbeit), arbeitEnde: als(neu.arbeitEnde) };
+}
+/* Fahrzeit nur an Arbeitstagen von „Morgen Routine“ bis Arbeitsende – danach bis zur nächsten Routine kein Thema */
+function fahrtZeitfenster(){
+  const opt = modulDef('abfahrt').optionen, n = new Date(), p = tagesPlan(n, opt);
+  const beginn = p.routine || (p.fahren && new Date(p.fahren - 90 * 60000)) || (p.arbeit && new Date(p.arbeit - 3 * 3600e3));
+  const ende = p.arbeitEnde || (p.arbeit && new Date(+p.arbeit + 60 * 60000)) || (p.fahren && new Date(+p.fahren + 60 * 60000));
+  return !!(beginn && ende && n >= beginn && n < ende);
 }
 
 /* ---------- Fahrzeit mit Verkehr (TomTom) ---------- */
@@ -681,7 +743,7 @@ async function holeFahrt(){
   const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
   if (istAbwesend()) return;
   const k = fahrtKonfig();
-  if (!m || !lage(m).an || !k.key || !k.ziel) { delete DATEN.fehler.fahrt; return; }
+  if (!m || !lage(m).an || !k.key || !k.ziel || !fahrtZeitfenster()) { delete DATEN.fehler.fahrt; return; }
   try {
     const von = k.start ? await koordinate(k.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
     const nach = await koordinate(k.ziel);
@@ -742,6 +804,7 @@ const MODULE = {
 
   fahrzeit: {
     render(opt){
+      if (!fahrtZeitfenster()) return '';
       if (!fahrtKonfig().key || !fahrtKonfig().ziel) return `<div class="fz-info">Fahrzeit: TomTom-Schlüssel und Ziel im Zahnrad eintragen</div>`;
       const f = DATEN.fahrt;
       if (!f || Date.now() - f.stand > 20 * 60000) return '';          // veraltete Werte nicht anzeigen
@@ -888,7 +951,7 @@ const SEITEN = {
   uhr(){
     const n = new Date(), t = kommende()[0];
     return `<div class="k-mitte"><div class="k-gross">${hm(n)}</div><div class="k-datum">${langDatum(n)} <span class="k-dim">· KW ${kalenderwoche(n)}</span></div>
-      ${t ? `<div class="k-naechster">${esc(t.titel)}<b>${tagKurz(new Date(t.start))} ${hm(new Date(t.start))}</b></div>` : ''}</div>`;
+      ${t ? `<span class="k-trenner"></span><div class="k-naechster">${esc(t.titel)}<b>${tagKurz(new Date(t.start))} ${hm(new Date(t.start))}</b></div>` : ''}</div>`;
   },
   wetter(){
     const w = DATEN.wetter; if (!w) return '';
@@ -927,7 +990,7 @@ const SEITEN = {
     const liste = kommende().slice(0, CONFIG.karussell.termine), jetzt = Date.now();
     const ganz = DATEN.termine.filter(t => t.ganztag && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)).map(t => esc(t.titel));
     if (!liste.length && !ganz.length) return '';
-    let html = '<div class="k-mitte"><div class="kt">';
+    let html = '<div class="k-mitte"><div class="k-label">Termine</div><div class="kt">';
     liste.forEach((t, i) => {
       const d = new Date(t.start), kl = i === 0 ? ' erster' : '', tag = tagKurz(d);
       html += `<div class="kt-titel${kl}">${esc(t.titel)}</div><div class="kt-zeit${kl}">${tag ? `<small>${tag}</small>` : ''}${hm(d)}</div>`;
@@ -940,20 +1003,87 @@ const SEITEN = {
     // dazu die nächsten Eckzeiten
     const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
     const plan = heute.arbeit && heute.arbeit > n ? heute : tagesPlan(m, opt);
-    const info = [plan.fahren && plan.fahren > n ? `Losfahren ${hm(plan.fahren)}` : '', plan.arbeit && plan.arbeit > n ? `Arbeit ${hm(plan.arbeit)}` : ''].filter(Boolean).join(' · ');
+    const morgens = fahrtZeitfenster();          // abends nur Aufstehen + Arbeitsbeginn, keine Fahrt
+    const info = [morgens && plan.fahren && plan.fahren > n ? `Losfahren ${hm(plan.fahren)}` : '', plan.arbeit && plan.arbeit > n ? `Arbeit ${hm(plan.arbeit)}` : ''].filter(Boolean).join(' · ');
     return `<div class="k-mitte">${kasten}<div class="k-info k-dim">${info}</div></div>`;
   },
   fahrzeit(){
     const opt = modulDef('fahrzeit').optionen, f = DATEN.fahrt;
-    if (!f || !fahrtKonfig().key || Date.now() - f.stand > 20 * 60000) return '';
+    if (!fahrtZeitfenster() || !f || !fahrtKonfig().key || Date.now() - f.stand > 20 * 60000) return '';
     const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
     const auto = `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
     const stau = f.stauMin ? `+${f.stauMin} Min durch Verkehr` : 'freie Fahrt';
     const km = f.meter ? ` · ${(f.meter / 1000).toFixed(1).replace('.', ',')} km` : '';
-    return `<div class="k-mitte"><div class="kf-haupt">${auto}<b class="${klasse}">${Math.round(f.sek / 60)} Min</b></div>
+    return `<div class="k-mitte"><div class="k-label">Fahrt zur Arbeit</div><div class="kf-haupt">${auto}<b class="${klasse}">${Math.round(f.sek / 60)} Min</b></div>
       <div class="kf-ankunft">Ankunft ${hm(new Date(Date.now() + f.sek * 1000))}</div><div class="k-info k-dim">${stau}${km}</div></div>`;
   },
+  zitat(){
+    const [text, autor, quelle] = desTages(ZITATE);
+    const g = text.length < 60 ? 'kurz' : text.length < 120 ? 'mittel' : 'lang';
+    return `<div class="kz kz-${g}"><div class="k-label">Zitat des Tages</div>
+      <blockquote class="kz-text">„${esc(text)}“</blockquote>
+      <div class="kz-fuss"><div class="kz-autor"><span class="kz-strich"></span>${esc(autor)}${quelle ? `<small>${esc(quelle)}</small>` : ''}</div>
+      ${qrHtml(text, autor, quelle)}</div></div>`;
+  },
+  motivation(){ return textSeite('Für heute', desTages(MOTIVATION, 5), 'kq-text'); },
+  dank(){ return textSeite('Abendfrage', 'Wofür bin ich heute dankbar?', 'kq-frage', desTages(DANK_HINWEISE, 2)); },
+  positiv(){ return textSeite('Abendfrage', 'Was war heute positiv?', 'kq-frage', desTages(POSITIV_HINWEISE, 4)); },
+  kompliment(){ return textSeite('Für dich', desTages(KOMPLIMENTE, 7), 'kq-text kq-warm'); },
 };
+function textSeite(label, text, klasse, hinweis){
+  return `<div class="kq"><div class="k-label">${label}</div><div class="${klasse}">${esc(text)}</div>${hinweis ? `<div class="kq-hinweis">${esc(hinweis)}</div>` : ''}</div>`;
+}
+
+/* ---------- Inhalte: täglich wechselnd, gleich für den ganzen Tag ---------- */
+const ggt = (a, b) => b ? ggt(b, a % b) : a;
+function desTages(liste, salz = 0){
+  const d = new Date(), tag = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  let p = 37; while (ggt(p, liste.length) !== 1) p++;          // springt durch die ganze Liste, ohne Wiederholung
+  return liste[(tag * p + salz) % liste.length];
+}
+const inhaltAn = id => EINST.inhalte[id] ?? CONFIG.inhalte[id].an;
+function istAbend(){
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = minDesTages(CONFIG.abend.von), b = minDesTages(CONFIG.abend.bis);
+  return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+const seiteAn = id => CONFIG.inhalte[id] ? inhaltAn(id) && (!CONFIG.inhalte[id].abends || istAbend())
+  : !!modulDef(id) && lage(modulDef(id)).an;
+
+/* QR-Code (Bibliothek wird erst beim ersten Zitat geladen): öffnet t.html zum Kopieren und Teilen */
+let qrLaedtSeit = 0; const qrMemo = {};
+const teilenLink = (text, autor, quelle) => CONFIG.teilen.url + '#' + new URLSearchParams(Object.assign({ t: text, a: autor }, quelle ? { q: quelle } : {}));
+function qrSvg(inhalt){
+  if (!window.qrcode) {
+    if (Date.now() - qrLaedtSeit > 5 * 60000) {
+      qrLaedtSeit = Date.now();
+      const s = document.createElement('script'); s.src = CONFIG.teilen.qrBibliothek; s.onload = () => { KARUSSELL.html = ''; zeichneAlles(); };
+      document.head.appendChild(s);
+    }
+    return '';
+  }
+  if (!qrMemo[inhalt]) {
+    const q = qrcode(0, 'L'); q.addData(inhalt); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    qrMemo[inhalt] = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" rx="1.5" fill="#e9e4da"/><path d="${d}" fill="#0b0b0a"/></svg>`;
+  }
+  return qrMemo[inhalt];
+}
+function qrHtml(text, autor, quelle){
+  if (!CONFIG.teilen.qr) return '';
+  let svg = ''; try { svg = qrSvg(teilenLink(text, autor, quelle)); } catch(e) { console.error('QR', e); }
+  return svg ? `<div class="kz-qr">${svg}<span>Scannen &amp; teilen</span></div>` : '';
+}
+/* Antippen des QR-Codes: groß zum Scannen, nochmal tippen oder 45 s → zurück */
+let qrGrossBis = 0;
+document.addEventListener('pointerup', e => {
+  if (qrGrossBis) { qrGrossBis = 0; $('#qr-gross').classList.remove('offen'); e.stopPropagation(); return; }
+  const q = e.target.closest && e.target.closest('.kz-qr');
+  if (!q || !imKarussell()) return;
+  qrGrossBis = Date.now() + 45000;
+  $('#qr-gross').innerHTML = q.querySelector('svg').outerHTML + '<p>Mit der Handy-Kamera scannen · Antippen schließt</p>';
+  $('#qr-gross').classList.add('offen');
+}, true);
 
 const KARUSSELL = { id: null, seit: 0, html: '', liste: [] };
 const imKarussell = () => !imEditor() && !document.body.classList.contains('nacht') && tagAnsicht() === 'karussell';
@@ -969,8 +1099,10 @@ function zeichneKarussell(){
   if (an !== vorher) pixelShift();
   if (!an) return;
   // Seiten = eingeschaltete Module, die gerade etwas zu zeigen haben
-  KARUSSELL.liste = CONFIG.karussell.seiten.filter(id => modulDef(id) && lage(modulDef(id)).an && seiteHtml(id));
+  KARUSSELL.liste = CONFIG.karussell.seiten.filter(id => seiteAn(id) && seiteHtml(id));
   if (!KARUSSELL.liste.length) KARUSSELL.liste = ['uhr'];
+  if (qrGrossBis && Date.now() > qrGrossBis) { qrGrossBis = 0; $('#qr-gross').classList.remove('offen'); }
+  if (qrGrossBis) KARUSSELL.seit = Date.now();              // großer QR-Code offen: nicht weiterblättern
   if (!KARUSSELL.liste.includes(KARUSSELL.id)) { KARUSSELL.id = KARUSSELL.liste[0]; KARUSSELL.seit = Date.now(); }
   else if (Date.now() - KARUSSELL.seit >= takt() * 1000 - 200) blaettern(1);
   const html = seiteHtml(KARUSSELL.id);
@@ -978,13 +1110,19 @@ function zeichneKarussell(){
   const akkuHtml = akku && sichtbar(akku) ? MODULE.akku.render(akku.optionen) : '';
   if ($('#k-akku').innerHTML !== akkuHtml) $('#k-akku').innerHTML = akkuHtml;
   $('#k-uhr').textContent = KARUSSELL.id === 'uhr' ? '' : hm(new Date());
-  const punkte = KARUSSELL.liste.length > 1 ? KARUSSELL.liste.map(id => `<i${id === KARUSSELL.id ? ' class="an"' : ''}></i>`).join('') : '';
+  // Fortschritt: ein Strich je Seite, der aktuelle füllt sich in der Anzeigedauer
+  const punkte = KARUSSELL.liste.length > 1 ? KARUSSELL.liste.map((id, i) => {
+    const pos = i - KARUSSELL.liste.indexOf(KARUSSELL.id);
+    return pos === 0 ? `<i class="an" data-s="${KARUSSELL.seit}"><b style="animation-duration:${qrGrossBis ? 0 : takt()}s"></b></i>` : `<i${pos < 0 ? ' class="war"' : ''}></i>`;
+  }).join('') : '';
   if ($('#k-punkte').innerHTML !== punkte) $('#k-punkte').innerHTML = punkte;
   const el = $('#k-seite');
   if (html !== KARUSSELL.html || el.dataset.id !== KARUSSELL.id) {
     const neu = el.dataset.id !== KARUSSELL.id;
-    KARUSSELL.html = html; el.dataset.id = KARUSSELL.id; el.innerHTML = html;
-    if (neu && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], 350);   // weich einblenden
+    KARUSSELL.html = html; el.dataset.id = KARUSSELL.id; el.innerHTML = `<div class="k-inhalt">${html}</div>`;
+    const inn = el.firstChild;
+    if (neu && inn.animate) inn.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });   // weich von unten einblenden
   }
   passeSeite();
 }
@@ -1212,6 +1350,9 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
+  $('#inhaltListe').innerHTML = Object.entries(CONFIG.inhalte).map(([id, x]) =>
+    `<div class="p-zeile"><span>${esc(x.name)}${x.abends ? ' <i class="k-dim">· abends</i>' : ''}</span><input type="checkbox" data-inhalt="${id}" aria-label="${esc(x.name)}" ${inhaltAn(id) ? 'checked' : ''}></div>`).join('');
+  $('#inhaltInfo').textContent = `Wechseln jeden Tag. „Abends“ heißt ${CONFIG.abend.von} bis ${CONFIG.abend.bis} Uhr. Den QR-Code beim Zitat mit dem Handy scannen: Es öffnet sich eine Seite zum Kopieren und Teilen. Antippen vergrößert ihn.`;
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);
@@ -1249,6 +1390,10 @@ function uebernehmen(){
   const t = Number($('#eTakt').value), tg = $('#eTag').value;
   EINST.takt = t === CONFIG.karussell.sekunden ? null : t;
   EINST.tag = tg === CONFIG.karussell.autoTag ? null : tg;
+  document.querySelectorAll('#inhaltListe input').forEach(c => {
+    const id = c.dataset.inhalt;
+    if (c.checked === CONFIG.inhalte[id].an) delete EINST.inhalte[id]; else EINST.inhalte[id] = c.checked;
+  });
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
@@ -1373,6 +1518,171 @@ $('#installKnopf').addEventListener('click', async () => {
     ? 'Als Datei geöffnet: Installation geht nur über https oder localhost. Alternativ Browser-Menü → <b>Zum Startbildschirm hinzufügen</b>.'
     : 'Samsung Internet / Chrome: Menü (☰ bzw. ⋮) → <b>Seite hinzufügen zu → Startbildschirm</b> bzw. <b>Zum Startbildschirm hinzufügen</b>. Am PC: Symbol „App installieren“ in der Adressleiste.';
 });
+
+/* =====================================================================
+   Texte fürs Karussell – einfach ergänzen, jeden Tag kommt ein anderer dran.
+   Zitate: [Text, Person, Quelle (optional)]. Häufig falsch zugeschriebene Zitate sind bewusst weggelassen.
+   ===================================================================== */
+const ZITATE = [
+  ['Glück ist das Einzige, das sich verdoppelt, wenn man es teilt.', 'Albert Schweitzer'],
+  ['Das Glück deines Lebens hängt von der Beschaffenheit deiner Gedanken ab.', 'Marc Aurel', 'Selbstbetrachtungen'],
+  ['Auch aus Steinen, die einem in den Weg gelegt werden, kann man Schönes bauen.', 'Johann Wolfgang von Goethe'],
+  ['Man sieht nur mit dem Herzen gut. Das Wesentliche ist für die Augen unsichtbar.', 'Antoine de Saint-Exupéry', 'Der kleine Prinz'],
+  ['Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer.', 'Seneca'],
+  ['Es ist nicht wenig Zeit, die wir haben, sondern es ist viel Zeit, die wir nicht nutzen.', 'Seneca', 'Von der Kürze des Lebens'],
+  ['Das Leben ist wie Fahrradfahren. Um die Balance zu halten, musst du in Bewegung bleiben.', 'Albert Einstein', 'Brief an seinen Sohn, 1930'],
+  ['Phantasie ist wichtiger als Wissen, denn Wissen ist begrenzt.', 'Albert Einstein'],
+  ['Das Schönste, was wir erleben können, ist das Geheimnisvolle.', 'Albert Einstein', 'Mein Weltbild'],
+  ['Am Ende wird alles gut. Und wenn es nicht gut ist, ist es noch nicht das Ende.', 'Fernando Sabino'],
+  ['Die beste Zeit, einen Baum zu pflanzen, war vor zwanzig Jahren. Die nächstbeste Zeit ist jetzt.', 'Sprichwort aus China'],
+  ['Hoffnung ist nicht die Überzeugung, dass etwas gut ausgeht, sondern die Gewissheit, dass etwas Sinn hat – egal, wie es ausgeht.', 'Václav Havel'],
+  ['Wer ein Warum zum Leben hat, erträgt fast jedes Wie.', 'Friedrich Nietzsche', 'Götzen-Dämmerung'],
+  ['Man muss noch Chaos in sich haben, um einen tanzenden Stern gebären zu können.', 'Friedrich Nietzsche', 'Also sprach Zarathustra'],
+  ['Ohne Musik wäre das Leben ein Irrtum.', 'Friedrich Nietzsche'],
+  ['Und jedem Anfang wohnt ein Zauber inne.', 'Hermann Hesse', 'Stufen'],
+  ['Damit das Mögliche entsteht, muss immer wieder das Unmögliche versucht werden.', 'Hermann Hesse'],
+  ['Glück ist Liebe, nichts anderes. Wer lieben kann, ist glücklich.', 'Hermann Hesse'],
+  ['Es gibt nichts Gutes, außer man tut es.', 'Erich Kästner'],
+  ['Dankbarkeit ist das Gedächtnis des Herzens.', 'Jean-Baptiste Massieu'],
+  ['Auch der weiteste Weg beginnt mit dem ersten Schritt.', 'Laozi', 'Tao Te King'],
+  ['Wer andere kennt, ist klug. Wer sich selbst kennt, ist weise.', 'Laozi', 'Tao Te King'],
+  ['Es sind nicht die Dinge, die uns beunruhigen, sondern unsere Meinungen über die Dinge.', 'Epiktet'],
+  ['Heute ist der erste Tag vom Rest deines Lebens.', 'Charles Dederich'],
+  ['Humor ist der Knopf, der verhindert, dass uns der Kragen platzt.', 'Joachim Ringelnatz'],
+  ['Optimismus ist Pflicht.', 'Karl Popper'],
+  ['Ein Freund ist ein Mensch, vor dem man laut denken kann.', 'Ralph Waldo Emerson'],
+  ['Was hinter uns liegt und was vor uns liegt, sind Kleinigkeiten im Vergleich zu dem, was in uns liegt.', 'Henry S. Haskins'],
+  ['Der Mensch ist nur da ganz Mensch, wo er spielt.', 'Friedrich Schiller'],
+  ['Freude, schöner Götterfunken, Tochter aus Elysium.', 'Friedrich Schiller', 'An die Freude'],
+  ['Edel sei der Mensch, hilfreich und gut.', 'Johann Wolfgang von Goethe', 'Das Göttliche'],
+  ['Man reist nicht, um anzukommen, sondern um zu reisen.', 'Johann Wolfgang von Goethe'],
+  ['Wer nicht genießt, ist ungenießbar.', 'Konstantin Wecker'],
+  ['Das Glück besteht nicht darin, dass du tun kannst, was du willst, sondern darin, dass du immer willst, was du tust.', 'Leo Tolstoi'],
+  ['Solange wir unter Menschen sind, lasst uns menschlich sein.', 'Seneca', 'Über den Zorn'],
+  ['Freundschaft verdoppelt die Freude und halbiert das Leid.', 'Francis Bacon'],
+  ['Niemand steigt zweimal in denselben Fluss.', 'Heraklit'],
+  ['Sei freundlich, denn jeder, den du triffst, kämpft einen schweren Kampf.', 'Ian Maclaren'],
+  ['Wir sind, was wir wiederholt tun. Vortrefflichkeit ist daher keine Handlung, sondern eine Gewohnheit.', 'Will Durant', 'über Aristoteles'],
+  ['Ich kann freilich nicht sagen, ob es besser wird, wenn es anders wird; aber so viel kann ich sagen: Es muss anders werden, wenn es gut werden soll.', 'Georg Christoph Lichtenberg'],
+  ['Ein Lächeln ist die kürzeste Verbindung zwischen zwei Menschen.', 'Victor Borge'],
+  ['Tu, was du kannst, mit dem, was du hast, wo du bist.', 'Theodore Roosevelt'],
+  ['Jeder Mensch ist ein Künstler.', 'Joseph Beuys'],
+  ['Wir alle leben unter dem gleichen Himmel, aber wir haben nicht alle den gleichen Horizont.', 'Konrad Adenauer'],
+  ['Wo kämen wir hin, wenn alle sagten: Wo kämen wir hin, und keiner ginge, um zu sehen, wohin wir kämen, wenn wir gingen.', 'Kurt Marti'],
+  ['Liebe ist das Einzige, was wächst, wenn wir es verschwenden.', 'Ricarda Huch'],
+  ['Der Optimist hat nicht weniger oft unrecht als der Pessimist, aber er lebt froher.', 'Charlie Rivel'],
+  ['Wer aufhört, besser zu werden, hat aufgehört, gut zu sein.', 'Philip Rosenthal'],
+  ['Fall siebenmal hin, steh achtmal auf.', 'Sprichwort aus Japan'],
+  ['Kein Weg ist zu lang mit einem Freund an der Seite.', 'Sprichwort aus Japan'],
+  ['Die Seele nährt sich von dem, worüber sie sich freut.', 'Augustinus'],
+  ['Sorgt euch nicht um morgen, denn der morgige Tag wird für sich selbst sorgen.', 'Bibel', 'Matthäus 6,34'],
+  ['Alles hat seine Zeit.', 'Bibel', 'Prediger 3,1'],
+  ['Die Liebe ist langmütig und freundlich.', 'Bibel', '1. Korinther 13,4'],
+  ['Einfachheit ist die höchste Stufe der Vollendung.', 'Leonardo da Vinci'],
+  ['Ich habe beschlossen, glücklich zu sein, weil es gut für die Gesundheit ist.', 'Voltaire'],
+  ['Wir müssen unseren Garten bestellen.', 'Voltaire', 'Candide'],
+  ['Jeder Tag ist ein kleines Leben: jedes Erwachen und Aufstehen eine kleine Geburt.', 'Arthur Schopenhauer'],
+  ['Heiterkeit ist unmittelbarer Gewinn.', 'Arthur Schopenhauer', 'Aphorismen zur Lebensweisheit'],
+  ['Mut steht am Anfang des Handelns, Glück am Ende.', 'Demokrit'],
+  ['Ein Leben ohne Feste ist wie ein weiter Weg ohne Gasthaus.', 'Demokrit'],
+  ['Die Hoffnung ist der Regenbogen über dem herabstürzenden Bach des Lebens.', 'Friedrich Nietzsche'],
+  ['Ein Tag ohne Lächeln ist ein verlorener Tag.', 'Charlie Chaplin'],
+  ['Du wirst nie einen Regenbogen finden, wenn du nach unten schaust.', 'Charlie Chaplin'],
+  ['Kleine Taten, die man ausführt, sind besser als große, die man plant.', 'George C. Marshall'],
+  ['Heute ist die gute alte Zeit von morgen.', 'Karl Valentin'],
+  ['Ich freue mich, wenn es regnet. Denn wenn ich mich nicht freue, regnet es auch.', 'Karl Valentin'],
+  ['Mögen hätte ich schon wollen, aber dürfen habe ich mich nicht getraut.', 'Karl Valentin'],
+  ['Das Leben ist wie eine Schachtel Pralinen. Man weiß nie, was man bekommt.', 'Forrest Gump', 'Film, 1994'],
+  ['Carpe diem. Nutzt den Tag. Macht etwas Außergewöhnliches aus eurem Leben.', 'John Keating', 'Der Club der toten Dichter'],
+  ['Tu es oder tu es nicht. Es gibt kein Versuchen.', 'Yoda', 'Star Wars'],
+  ['Morgen ist auch noch ein Tag.', 'Scarlett O’Hara', 'Vom Winde verweht'],
+  ['Es sind unsere Entscheidungen, die zeigen, wer wir wirklich sind – weit mehr als unsere Fähigkeiten.', 'Albus Dumbledore', 'Harry Potter'],
+  ['Glück kann man auch in den dunkelsten Zeiten finden, wenn man nur daran denkt, das Licht anzumachen.', 'Albus Dumbledore', 'Harry Potter'],
+  ['Alles, was wir zu entscheiden haben, ist, was wir mit der Zeit anfangen wollen, die uns gegeben ist.', 'Gandalf', 'Der Herr der Ringe'],
+  ['Nicht alle, die wandern, sind verloren.', 'J. R. R. Tolkien'],
+  ['Einfach schwimmen, einfach schwimmen.', 'Dorie', 'Findet Nemo'],
+  ['Die Vergangenheit kann wehtun. Aber man kann entweder vor ihr davonlaufen oder von ihr lernen.', 'Rafiki', 'Der König der Löwen'],
+  ['Bis zur Unendlichkeit und noch viel weiter!', 'Buzz Lightyear', 'Toy Story'],
+  ['Sich selbst zu lieben ist der Beginn einer lebenslangen Romanze.', 'Oscar Wilde'],
+  ['Wir liegen alle in der Gosse, aber einige von uns betrachten die Sterne.', 'Oscar Wilde'],
+  ['Das Paradoxe ist: Wenn ich mich so akzeptiere, wie ich bin, dann kann ich mich ändern.', 'Carl Rogers'],
+  ['Hass wird nicht durch Hass besiegt, sondern durch Liebe.', 'Dhammapada'],
+  ['Wenn du gehst, dann geh. Wenn du sitzt, dann sitz.', 'Zen-Weisheit'],
+  ['Es gibt keinen Weg zum Glück. Glücklichsein ist der Weg.', 'Thich Nhat Hanh'],
+  ['Lächle, atme und geh langsam.', 'Thich Nhat Hanh'],
+  ['Manchmal ist die Freude die Quelle deines Lächelns, aber manchmal kann dein Lächeln die Quelle deiner Freude sein.', 'Thich Nhat Hanh'],
+  ['Ein Mensch ist reich im Verhältnis zu den Dingen, die er unbeachtet lassen kann.', 'Henry David Thoreau', 'Walden'],
+  ['Geh zuversichtlich in die Richtung deiner Träume.', 'Henry David Thoreau'],
+  ['Kein Mensch ist eine Insel.', 'John Donne'],
+  ['Die Hoffnung ist das Ding mit Federn, das in der Seele sitzt.', 'Emily Dickinson'],
+  ['Glück ist nichts Fertiges. Es entsteht aus deinem eigenen Handeln.', 'Dalai Lama'],
+  ['Sei freundlich, wann immer es möglich ist. Es ist immer möglich.', 'Dalai Lama'],
+  ['Wir können nicht alle Großes tun. Aber wir können kleine Dinge mit großer Liebe tun.', 'Mutter Teresa'],
+  ['Frieden beginnt mit einem Lächeln.', 'Mutter Teresa'],
+  ['Dunkelheit kann Dunkelheit nicht vertreiben – das kann nur Licht. Hass kann Hass nicht vertreiben – das kann nur Liebe.', 'Martin Luther King'],
+  ['Wenn ich wüsste, dass morgen die Welt unterginge, würde ich heute noch ein Apfelbäumchen pflanzen.', 'Martin Luther zugeschrieben'],
+  ['Es scheint immer unmöglich, bis es getan ist.', 'Nelson Mandela'],
+  ['Ich lerne immer noch.', 'Michelangelo', 'Ancora imparo'],
+  ['Bei jedem Spaziergang mit der Natur empfängt man weit mehr, als man sucht.', 'John Muir'],
+  ['Ein Buch ist wie ein Garten, den man in der Tasche trägt.', 'Sprichwort aus Arabien'],
+  ['Nur wer sich ändert, bleibt sich treu.', 'Wolf Biermann'],
+  ['Lass dich nicht unterkriegen, sei frech und wild und wunderbar.', 'Astrid Lindgren'],
+  ['Und dann muss man ja auch noch Zeit haben, einfach dazusitzen und vor sich hin zu schauen.', 'Astrid Lindgren'],
+  ['Das habe ich noch nie vorher versucht, also bin ich völlig sicher, dass ich es schaffe.', 'Pippi Langstrumpf'],
+  ['Freundschaft ist eine Seele in zwei Körpern.', 'Aristoteles'],
+  ['Musik drückt das aus, was nicht gesagt werden kann und worüber zu schweigen unmöglich ist.', 'Victor Hugo'],
+  ['Gut gemacht ist besser als gut gesagt.', 'Benjamin Franklin'],
+  ['Wenn es einen Glauben gibt, der Berge versetzen kann, so ist es der Glaube an die eigene Kraft.', 'Marie von Ebner-Eschenbach'],
+  ['Das Leben kann nur rückwärts verstanden, aber nur vorwärts gelebt werden.', 'Søren Kierkegaard'],
+  ['Wage es, weise zu sein.', 'Horaz', 'Sapere aude'],
+  ['Denk daran, in schwierigen Lagen den Gleichmut zu bewahren.', 'Horaz'],
+  ['Alles wirkliche Leben ist Begegnung.', 'Martin Buber', 'Ich und Du'],
+  ['Gib mir die Gelassenheit, Dinge hinzunehmen, die ich nicht ändern kann, den Mut, Dinge zu ändern, die ich ändern kann, und die Weisheit, das eine vom anderen zu unterscheiden.', 'Reinhold Niebuhr', 'Gelassenheitsgebet'],
+  ['Wenn du ein Schiff bauen willst, dann lehre die Menschen die Sehnsucht nach dem weiten, endlosen Meer.', 'nach Antoine de Saint-Exupéry'],
+  ['Die Zeit, die du für deine Rose verloren hast, sie macht deine Rose so wichtig.', 'Antoine de Saint-Exupéry', 'Der kleine Prinz'],
+  ['Wer schaffen will, muss fröhlich sein.', 'Theodor Fontane'],
+  ['Glücklich ist, wer vergisst, was doch nicht zu ändern ist.', 'Die Fledermaus', 'Johann Strauss'],
+  ['Atme. Lass los. Und erinnere dich: Dieser Moment ist der einzige, von dem du sicher weißt, dass du ihn hast.', 'Oprah Winfrey'],
+  ['Wo ein Wille ist, ist auch ein Weg.', 'Sprichwort'],
+  ['Nur wer loslässt, hat beide Hände frei.', 'Sprichwort'],
+  ['Es ist besser, ein einziges kleines Licht anzuzünden, als die Dunkelheit zu verfluchen.', 'Sprichwort'],
+  ['Wir können den Wind nicht ändern, aber die Segel anders setzen.', 'Sprichwort'],
+];
+const MOTIVATION = [
+  'Kleine Schritte sind auch Schritte.', 'Heute ist ein guter Tag für einen guten Tag.', 'Fertig ist besser als perfekt.',
+  'Du musst nicht alles heute schaffen. Nur das Nächste.', 'Erst durchatmen. Dann loslegen.', 'Mach heute etwas, worüber du dich morgen freust.',
+  'Jeder Profi hat mal als Anfänger angefangen.', 'Beweg dich ein bisschen – dein Kopf wird es dir danken.', 'Trink ein Glas Wasser. Ernsthaft.',
+  'Sag heute jemandem etwas Nettes.', 'Was du heute säst, erntest du später.', 'Weniger müssen, mehr dürfen.',
+  'Ein Schritt nach dem anderen.', 'Fehler sind der Beweis, dass du es versuchst.', 'Pausen gehören zur Leistung dazu.',
+  'Nicht perfekt – aber echt. Das reicht.', 'Erst machen, dann besser machen.', 'Du bist weiter als gestern.',
+  'Kümmere dich um das, was du beeinflussen kannst.', 'Plan dir heute eine Kleinigkeit, auf die du dich freust.', 'Geh kurz raus. Tageslicht tut gut.',
+  'Lass heute eine Sorge los.', 'Disziplin heißt: sich erinnern, was man wirklich will.', 'Freundlich sein ist eine Superkraft.',
+  'Ruf heute jemanden an, den du magst.', 'Das Schwierigste zuerst – danach wird der Tag leicht.', 'Feier auch die kleinen Siege.',
+  'Gute Ideen brauchen Zeit. Gib sie ihnen.', 'Heute zählt.',
+];
+const KOMPLIMENTE = [
+  'Du machst Dinge mit Herz. Das merkt man.', 'Deine Neugier ist ein Geschenk – für dich und alle um dich herum.',
+  'Du hast heute etwas geschafft, auch wenn es sich klein anfühlt.', 'Menschen fühlen sich wohl in deiner Nähe.',
+  'Du baust Dinge, die anderen den Alltag leichter machen.', 'Dein Humor macht Tage besser.', 'Du gibst nicht auf, wenn es knifflig wird.',
+  'Du darfst stolz auf dich sein.', 'Du bist genau richtig, so wie du bist.', 'Dein Kopf steckt voller guter Ideen.',
+  'Du hörst wirklich zu. Das können nicht viele.', 'Du bringst Ordnung ins Chaos.', 'Du siehst das Schöne in kleinen Dingen.',
+  'Du warst heute für jemanden der Grund für ein Lächeln.', 'Deine Ausdauer ist beeindruckend.', 'Du lernst ständig dazu. Das hält jung.',
+  'Du kümmerst dich – um Menschen und um Details.', 'Mit dir wird es selten langweilig.', 'Du hast ein feines Gespür für Menschen.',
+  'Du bist mutiger, als du denkst.', 'Du bist es wert, dass man sich Zeit für dich nimmt.', 'Dein Lachen steckt an.',
+  'Du machst aus Ideen Wirklichkeit.', 'Auf dich kann man sich verlassen.', 'Du gehst deinen Weg, auch wenn er nicht der bequemste ist.',
+  'Du bleibst ruhig, wenn andere hektisch werden.', 'Du hast Geschmack – man sieht es an dem, was du baust.',
+  'Du hast heute genug getan. Du darfst dich ausruhen.', 'Deine Freundlichkeit macht einen Unterschied.', 'Die Welt ist ein bisschen besser mit dir.',
+];
+const DANK_HINWEISE = [
+  'Drei Dinge reichen. Auch ganz kleine.', 'Ein Mensch, ein Moment, eine Kleinigkeit.', 'Etwas, das heute leichter war als gedacht.',
+  'Wer hat dir heute gutgetan?', 'Was hast du heute gegessen, gesehen, gehört, das schön war?', 'Etwas an dir selbst, das dir heute geholfen hat.',
+  'Ein Dach, ein Bett, eine warme Decke – fang dort an.',
+];
+const POSITIV_HINWEISE = [
+  'Ein Moment, in dem du gelächelt hast.', 'Etwas, das du geschafft hast.', 'Ein gutes Gespräch, eine nette Nachricht.',
+  'Etwas Neues, das du gelernt hast.', 'Was würdest du heute gern noch einmal erleben?', 'Wo hattest du heute Glück?',
+  'Was hat heute besser geklappt als erwartet?',
+];
 
 /* =====================================================================
    Start

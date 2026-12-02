@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.17.1 · 2026-12-02 -->
+<!-- AmoledDash · v0.18.0 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -137,109 +137,102 @@ body.nacht .modul-uhr{width:100%}
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
 body.abwesend #buehne,body.abwesend #karussell,body.abwesend #status{visibility:hidden}
 
-/* Karussell: ein Block pro Seite, passeSeite() skaliert ihn so groß wie möglich (für 2 m Abstand) */
+/* Karussell „Big Mode“: jede Folie füllt den Platz, passeSeite() sucht die größte Schrift, die noch passt */
 #karussell{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
   left:max(34px,env(safe-area-inset-left));right:max(34px,env(safe-area-inset-right));
   flex-direction:column;transition:transform 3s ease-in-out;font-variant-numeric:tabular-nums}
 body.karussell #karussell{display:flex}
 body.karussell #buehne{display:none}
-#k-kopf{display:flex;justify-content:space-between;align-items:center;height:12vmin;flex:none;color:var(--dim)}
+#k-kopf{display:flex;justify-content:space-between;align-items:center;height:11vmin;flex:none;color:var(--dim)}
 #k-kopf .akku{font-size:7vmin}
-#k-uhr{margin-left:auto;font-size:10vmin;font-weight:400;line-height:1;letter-spacing:.02em}
+#k-uhr{margin-left:auto;font-size:9vmin;font-weight:400;line-height:1;letter-spacing:.02em}
+body.k-qr #k-kopf{display:none}
 #k-flaeche{position:relative;flex:1;min-height:0}
-#k-seite{position:absolute;left:50%;top:50%;width:max-content;white-space:nowrap;transform-origin:center}
-/* Fortschritt: feine Striche statt Punkte, der aktuelle füllt sich */
-#k-punkte{display:flex;justify-content:center;gap:8px;height:16px;flex:none;align-items:center}
-#k-punkte i{width:26px;height:3px;border-radius:2px;background:#1f1e1b;overflow:hidden}
-#k-punkte i.war{background:#3a3833}
-#k-punkte i.an{width:44px;background:#2a2824}
-#k-punkte i.an b{display:block;height:100%;width:0;background:var(--akzent);opacity:.75;animation:lauf linear forwards}
+#k-seite{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+/* Fortschritt wie bei einer Story: ein Strich je Folie, die aktuelle füllt sich */
+#k-punkte{display:flex;justify-content:center;gap:5px;height:16px;flex:none;align-items:center}
+#k-punkte i{flex:1;max-width:44px;height:4px;border-radius:2px;background:#1f1e1b;overflow:hidden}
+#k-punkte i.war{background:#4a463f}
+#k-punkte i.an{background:#2a2824}
+#k-punkte i.an b{display:block;height:100%;width:0;background:var(--akzent);opacity:.8;animation:lauf linear forwards}
 @keyframes lauf{to{width:100%}}
-.k-mitte{display:flex;flex-direction:column;align-items:center}
-.k-zeile{display:flex;align-items:center;justify-content:center;gap:36px}
 .k-dim{color:var(--dim);font-weight:400}
-/* kleine Überschrift in Kapitälchen-Optik */
-.k-label{font-size:34px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;color:var(--akzent);opacity:.7;margin-bottom:40px;text-align:center}
-.k-trenner{display:block;width:120px;height:3px;border-radius:2px;background:var(--akzent);opacity:.45;margin:52px 0 6px}
-.k-gross{font-size:420px;font-weight:300;line-height:.85;letter-spacing:-.03em}
-.k-datum{font-size:100px;margin-top:40px;font-weight:400}
-.k-info{font-size:48px;margin-top:20px}
-.k-naechster{font-size:76px;margin-top:30px;max-width:960px;overflow:hidden;text-overflow:ellipsis}
-.k-naechster b{color:var(--akzent);font-weight:500;margin-left:24px}
-.kw-icon{width:250px;height:auto}
-.kw-temp{font-size:260px;font-weight:200;line-height:.85}
-.kw-temp svg{width:70px;height:auto;vertical-align:top}
-.kw-daten{display:grid;grid-template-columns:auto auto;column-gap:48px;row-gap:14px;font-size:64px;text-align:left}
-.kw-std{display:flex;justify-content:center;gap:52px;margin-top:26px}
-.kw-std div{display:flex;flex-direction:column;align-items:center;font-size:56px;line-height:1.1}
-.kw-std svg{width:112px;height:auto}
-.kw-std b{font-size:84px;font-weight:400}
-.kw-std em{font-style:normal;color:#6fb1ff;min-height:1.1em}
-.kw-std .kw-morgen{border-left:3px solid #2c2a26;padding-left:48px}
-.kt{display:grid;grid-template-columns:auto auto;column-gap:56px;row-gap:14px;align-items:baseline}
-.kt-titel{font-size:72px;font-weight:400;max-width:720px;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
-.kt-zeit{font-size:72px;text-align:right;color:var(--dim)}
-.kt-zeit small{font-size:.55em;color:var(--faint);margin-right:18px}
-.kt-titel.erster{color:var(--text)}
-.kt-zeit.erster{color:var(--akzent)}
-.kt-ganz{font-size:44px;margin-top:30px;text-align:center;max-width:960px;overflow:hidden;text-overflow:ellipsis}
-#k-seite .abf{border-left-width:12px;padding-left:44px}
-#k-seite .abf-label{font-size:80px}
-#k-seite .abf-haupt{font-size:150px;line-height:1.15}
-.kf-haupt{display:flex;align-items:center;gap:44px}
-.kf-haupt svg{width:200px;height:auto}
-.kf-haupt b{font-size:240px;font-weight:500;line-height:1}
-.kf-ankunft{font-size:104px;font-weight:400;margin-top:24px}
-/* Zitat, Motivation, Abendfragen, Kompliment: Serifenschrift, feste Satzbreite */
-.kz,.kq{width:1500px;white-space:normal;display:flex;flex-direction:column;align-items:center;text-align:center}
-.kz-text{font-family:"Fraunces",Georgia,serif;font-weight:500;font-variation-settings:"opsz" 30;color:#f6a04d;line-height:1.18;letter-spacing:-.005em;text-wrap:balance}
-.kz-kurz .kz-text{font-size:124px}
-.kz-mittel .kz-text{font-size:100px}
-.kz-lang .kz-text{font-size:80px}
-.kz-fuss{display:flex;align-items:center;justify-content:center;gap:90px;margin-top:56px}
-.kz-autor{display:flex;flex-direction:column;align-items:center;font-size:56px;font-weight:400;color:var(--text);letter-spacing:.02em}
-.kz-strich{width:90px;height:3px;border-radius:2px;background:#f6a04d;opacity:.5;margin-bottom:28px}
-.kz-autor small{font-size:38px;color:var(--dim);margin-top:10px;font-style:italic;font-family:"Fraunces",Georgia,serif}
-.kz-qr{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:26px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
-.kz-qr svg{width:300px;height:300px;border-radius:14px;opacity:.92}
-.kq-frage,.kq-text{font-family:"Fraunces",Georgia,serif;font-weight:500;font-variation-settings:"opsz" 30;line-height:1.15;text-wrap:balance}
-.kq-frage{font-size:150px;color:var(--text)}
-.kq-text{font-size:126px;color:var(--text)}
-.kq-warm{color:#f2c79a}
-.kq-hinweis{font-size:54px;color:var(--dim);margin-top:56px;font-weight:400}
-/* großer QR-Code zum Scannen (Antippen) */
-#qr-gross{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;z-index:8;color:var(--dim);font-size:clamp(14px,3.6vmin,22px)}
-#qr-gross.offen{display:flex}
-#qr-gross svg{width:min(82vmin,560px);height:auto;border-radius:12px}
+.k-fit{display:flex;align-items:center;justify-content:center;line-height:1;white-space:normal;font-variant-numeric:tabular-nums}
+.k-in{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.k-label{font-size:22px;font-weight:500;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:var(--akzent);opacity:.8;margin-bottom:22px;text-align:center}
+/* Uhr: nur Uhrzeit und Datum */
+.uz{display:flex;align-items:center;font-weight:300;line-height:.85;letter-spacing:-.03em;white-space:nowrap}
+.uz i{font-style:normal;position:relative;top:-.05em}
+.ud{font-size:.2em;font-weight:400;margin-top:.2em;color:var(--text)}
+/* Wetter */
+.w1-z{display:flex;align-items:center;gap:.04em}
+.k-wi{width:.95em;height:auto;flex:none}
+.w1-t{font-weight:300;line-height:.85;letter-spacing:-.03em;display:flex;align-items:flex-start;white-space:nowrap}
+.w1-fr{margin-left:.04em}
+.w1-fr .w-frost{width:.26em;height:auto}
+.w1-mm{font-size:.3em;margin-top:.3em;font-weight:400;display:flex;gap:.35em;white-space:nowrap}
+.w1-mm i{font-style:normal;color:var(--dim)}
+.wd{display:grid;grid-template-columns:auto auto;gap:.2em .8em;text-align:left}
+.wd-z{display:flex;flex-direction:column}
+.wd-z small{font-size:.2em;color:var(--dim);font-weight:400;letter-spacing:.04em;white-space:nowrap}
+.wd-z b{font-size:.5em;font-weight:500;white-space:nowrap;line-height:1.05}
+.wd-z u{text-decoration:none;font-size:.5em;color:var(--dim);font-weight:400}
+.wh{display:flex;gap:.5em}
+.wh-s{display:flex;flex-direction:column;align-items:center}
+.wh-s small{font-size:.2em;color:var(--dim);font-weight:400;white-space:nowrap}
+.wh-s svg{width:.6em;height:auto;margin:.04em 0}
+.wh-s b{font-size:.5em;font-weight:500}
+.wh-s em{font-style:normal;font-size:.2em;color:#6fb1ff;min-height:1.1em}
+.wm{display:flex;align-items:center;gap:.12em;white-space:nowrap}
+.wm svg{width:.7em;height:auto;flex:none}
+.wm b{font-weight:400;font-size:.9em}
+.wm span{font-size:.45em;font-weight:400}
+/* Termine: zwei Zeilen, die wie beim Lesen nach oben weiterrücken */
+.kt2{display:flex;flex-direction:column;gap:.18em;align-items:flex-start;text-align:left}
+.kt2-r{display:flex;align-items:baseline;gap:.35em;font-size:.5em;line-height:1.12}
+.kt2-r b{color:var(--akzent);font-weight:500;white-space:nowrap}
+.kt2-r span{font-weight:400;min-width:0}
+/* Aufstehen / Losfahren */
+.ab-l{font-weight:400;line-height:1.02;text-wrap:balance}
+.ab-o{font-weight:500;color:var(--akzent);line-height:1;white-space:nowrap}
+.ab-o.bald{color:var(--warn)}
+.ab-o.jetzt{color:var(--alarm)}
+.ab-u{font-size:.62em;font-weight:300;margin-top:.1em}
+.dh b{font-weight:500}
+.dh small{font-size:.38em;font-weight:400;color:var(--dim);margin:0 .14em 0 .06em}
+/* Fahrzeit */
+.fz1{display:flex;align-items:center;gap:.08em}
+.k-auto{width:.7em;height:auto;flex:none}
+.fz1 b{font-weight:500;line-height:.9;white-space:nowrap}
+.fz1 b small{font-size:.35em;font-weight:400;color:var(--dim);margin-left:.1em}
+.fz2{font-weight:500;line-height:.9;white-space:nowrap}
+.fz3{font-size:.2em;color:var(--dim);margin-top:.3em;font-weight:400}
+/* Zitat, Motivation, Fragen: Serifenschrift */
+.kz-t{font-family:"Fraunces",Georgia,serif;font-weight:500;font-variation-settings:"opsz" 30;color:#f6a04d;line-height:1.1;white-space:nowrap}
+.kz-t.kz-frei{white-space:normal;text-wrap:balance;line-height:1.12}
+.kz-t.kz-weiss{color:var(--text)}
+.kz-t.kz-warm{color:#f2c79a}
+.kza-n{font-weight:500;color:var(--text);line-height:1.05;text-wrap:balance}
+.kza-q{font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:.42em;color:var(--dim);margin-top:.25em;text-wrap:balance}
+.kqr{line-height:0}
+.kqr svg{width:1em;height:1em;display:block}
+/* kurze Rückmeldung (Link kopiert) */
+#toast{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:#f6a04d;color:#1a1204;font-size:clamp(18px,5vmin,30px);
+  font-weight:600;padding:.5em 1.1em;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;white-space:nowrap}
+#toast.an{opacity:1}
 @media (orientation:portrait){
-  .kz,.kq{width:900px}
-  .kz-kurz .kz-text{font-size:110px}
-  .kz-mittel .kz-text{font-size:90px}
-  .kz-lang .kz-text{font-size:72px}
-  .kz-fuss{flex-direction:column;gap:56px}
-  .kq-frage{font-size:130px}
-  .kq-text{font-size:108px}
   #karussell{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
-  .k-gross{font-size:260px}
-  .k-datum{font-size:58px;white-space:normal;max-width:600px;text-align:center}
-  .k-info{font-size:40px;text-align:center;white-space:normal;max-width:600px}
-  .k-naechster{max-width:600px;font-size:48px;display:flex;flex-direction:column;align-items:center}
-  .k-naechster b{margin:0}
-  .kw-oben{flex-direction:column;gap:20px}
-  .kw-daten{grid-template-columns:auto auto;font-size:46px}
-  .kw-std{display:grid;grid-template-columns:repeat(3,auto);gap:24px 44px}
-  .kw-std div{font-size:40px}
-  .kw-std svg{width:90px}
-  .kw-std b{font-size:58px}
-  .kw-std .kw-morgen{border:0;padding:0}
-  .kt{grid-template-columns:auto;row-gap:0;justify-items:center}
-  .kt-titel{max-width:620px;font-size:68px}
-  .kt-zeit{font-size:84px;margin-bottom:30px;line-height:1.1}
-  .kt-ganz{max-width:620px;white-space:normal}
-  #k-seite .abf-haupt{font-size:120px;white-space:normal;max-width:600px}
-  #k-seite .abf-haupt i{display:none}
-  #k-seite .abf-haupt b{display:block}
-  .kf-haupt{flex-direction:column;gap:10px}
+  .uz{flex-direction:column}
+  .uz i{display:none}
+  .w1-z{flex-direction:column;gap:0}
+  .wd{grid-template-columns:auto}
+  .wh{flex-direction:column;gap:.25em}
+  .wh-s{flex-direction:row;gap:.3em}
+  .wh-s small{width:2.4em}
+  .wm{flex-direction:column;gap:0}
+  .fz1{flex-direction:column}
+  .kt2{align-items:center;gap:.3em}
+  .kt2-r{flex-direction:column;align-items:center;gap:0;text-align:center}
 }
 
 /* Bedienung (Schalter + Zahnrad): nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
@@ -324,7 +317,7 @@ body.editor #bedienung{display:none}
   <div id="k-flaeche"><div id="k-seite"></div></div>
   <div id="k-punkte"></div>
 </div>
-<div id="qr-gross"></div>
+<div id="toast"></div>
 <div id="leiste">
   <button class="knopf haupt" id="editorFertig">Fertig</button>
   <button class="knopf" id="editorStandard">Standard</button>
@@ -412,7 +405,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.17.1 · 02.12.2026',
+  version: '0.18.0 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -440,7 +433,7 @@ const CONFIG = {
   standardModus: 'karussell',
   karussell: { sekunden: 13, wahl: [5, 8, 10, 13, 15, 20, 30, 60], autoTag: 'karussell',
     seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation'],
-    termine: 4, stunden: 5 },
+    termine: 4, stunden: 3 },
   // Zusätzliche Karussell-Seiten (im Zahnrad abwählbar). abends = nur im Abendfenster.
   inhalte: {
     zitat:      { name: 'Zitat des Tages (mit QR-Code)', an: true },
@@ -706,11 +699,11 @@ function tagesPlan(tag, opt){
   const als = v => v ? new Date(v) : null;
   return { routine: als(neu.routine), fahren: als(neu.fahren), arbeit: als(neu.arbeit), arbeitEnde: als(neu.arbeitEnde) };
 }
-/* Fahrzeit nur an Arbeitstagen von „Morgen Routine“ bis Arbeitsende – danach bis zur nächsten Routine kein Thema */
+/* Fahrzeit und Losfahren nur von „Morgen Routine“ bis Beginn von „Arbeit“ – danach bis zur nächsten Routine kein Thema */
 function fahrtZeitfenster(){
   const opt = modulDef('abfahrt').optionen, n = new Date(), p = tagesPlan(n, opt);
   const beginn = p.routine || (p.fahren && new Date(p.fahren - 90 * 60000)) || (p.arbeit && new Date(p.arbeit - 3 * 3600e3));
-  const ende = p.arbeitEnde || (p.arbeit && new Date(+p.arbeit + 60 * 60000)) || (p.fahren && new Date(+p.fahren + 60 * 60000));
+  const ende = p.arbeit || (p.fahren && new Date(+p.fahren + 60 * 60000));
   return !!(beginn && ende && n >= beginn && n < ende);
 }
 
@@ -947,11 +940,35 @@ function kalenderwoche(d){
 const kommende = () => (DATEN.termine || []).filter(t => !t.ganztag && new Date(t.start) > new Date());
 const tagKurz = d => gleicherTag(d, new Date()) ? '' : TAGE[d.getDay()].slice(0, 2).toUpperCase();
 
+const toArr = x => Array.isArray(x) ? x : (x ? [x] : []);
+const folie = (inner, klasse = '') => `<div class="k-fit"><div class="k-in ${klasse}">${inner}</div></div>`;
+const dauerHtml = min => min < 60 ? `<b>${min}</b><small>Min</small>`
+  : `<b>${Math.floor(min / 60)}</b><small>Std</small> <b>${min % 60}</b><small>Min</small>`;
+const textFolie = (label, text, s, klasse = 'kz-weiss') =>
+  ({ h: folie(`<div class="k-label">${label}</div><div class="kz-t kz-frei ${klasse}">${esc(text)}</div>`), s });
+
+/* Losfahren / Aufstehen: gleiche Logik wie das Modul, aber als Daten */
+function abfahrtInfo(opt){
+  if (!DATEN.termine) return null;
+  const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
+  const start = heute.routine || (heute.fahren && new Date(heute.fahren - 90 * 60000));
+  const ende = heute.arbeit || (heute.fahren && new Date(+heute.fahren + 60 * 60000));
+  if (heute.fahren && start && n >= start && n < ende) {
+    const rest = Math.ceil((heute.fahren - n) / 60000);
+    return { label: 'Zur Arbeit fahren', zeit: heute.fahren, rest, wecken: false, klasse: rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '' };
+  }
+  let wecken = null;
+  if (heute.routine && n < heute.routine && heute.routine.getHours() < 12) wecken = heute.routine;
+  else if (n.getHours() * 60 + n.getMinutes() >= minDesTages(opt.aufstehenAb)) wecken = tagesPlan(m, opt).routine;
+  if (!wecken) return null;
+  return { label: 'Aufstehen in', zeit: wecken, rest: Math.ceil((wecken - n) / 60000), wecken: true, klasse: '' };
+}
+
+/* Jede Seite liefert eine Folie (Text) oder mehrere (Liste); {h, s} = Folie mit eigener Dauer in Sekunden */
 const SEITEN = {
   uhr(){
-    const n = new Date(), t = kommende()[0];
-    return `<div class="k-mitte"><div class="k-gross">${hm(n)}</div><div class="k-datum">${langDatum(n)} <span class="k-dim">· KW ${kalenderwoche(n)}</span></div>
-      ${t ? `<span class="k-trenner"></span><div class="k-naechster">${esc(t.titel)}<b>${tagKurz(new Date(t.start))} ${hm(new Date(t.start))}</b></div>` : ''}</div>`;
+    const n = new Date();
+    return folie(`<div class="uz"><span>${zwei(n.getHours())}</span><i>:</i><span>${zwei(n.getMinutes())}</span></div><div class="ud">${langDatum(n)}</div>`);
   },
   wetter(){
     const w = DATEN.wetter; if (!w) return '';
@@ -961,78 +978,84 @@ const SEITEN = {
     let i0 = h.time.indexOf(`${tagKey}T${zwei(n.getHours())}:00`); if (i0 < 0) i0 = 0;
     const gh = (opt.goldenHourMin || 60) * 60000, auf = new Date(d.sunrise[di]), unter = new Date(d.sunset[di]);
     const golden = (n >= unter - gh && n < unter) || (n >= auf && n < auf.getTime() + gh);
+    const frost = c.temperature_2m < (opt.frostUnter ?? 5) ? `<span class="w1-fr">${frostSvg()}</span>` : '';
+    const f = [];
+    f.push(folie(`<div class="w1-z">${wetterIcon(c.weather_code, c.is_day, { klasse: 'k-wi', golden, zeit: n })}
+      <div class="w1-t">${Math.round(c.temperature_2m)}°${frost}</div></div>
+      <div class="w1-mm"><span class="w-min">${Math.round(d.temperature_2m_min[di])}°</span><i>/</i><span class="w-max">${Math.round(d.temperature_2m_max[di])}°</span></div>`));
+    const zelle = (l, v) => v ? `<div class="wd-z"><small>${l}</small><b>${v}</b></div>` : '';
+    const ok = v => v !== undefined && v !== null;
+    const z = [ok(c.apparent_temperature) ? zelle('gefühlt', Math.round(c.apparent_temperature) + '°') : '',
+      ok(c.wind_speed_10m) ? zelle('Wind', Math.round(c.wind_speed_10m) + '<u> km/h</u>') : '',
+      ok(c.relative_humidity_2m) ? zelle('Luftfeuchte', Math.round(c.relative_humidity_2m) + '<u> %</u>') : '',
+      zelle('Sonne bis', d.sunset[di].slice(11))].join('');
+    f.push(folie(`<div class="wd">${z}</div>`));
     let std = '';
     for (let k = 1; k <= CONFIG.karussell.stunden; k++) {
       const i = i0 + k * opt.schritt; if (i >= h.time.length) break;
       const r = h.precipitation_probability ? h.precipitation_probability[i] : 0;
-      std += `<div><span class="k-dim">${h.time[i].slice(11, 13)} Uhr</span>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}
-        <b>${Math.round(h.temperature_2m[i])}°</b><em>${r >= 20 ? r + ' %' : ''}</em></div>`;
+      std += `<div class="wh-s"><small>${h.time[i].slice(11, 13)} Uhr</small>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}<b>${Math.round(h.temperature_2m[i])}°</b><em>${r >= 20 ? r + ' %' : ''}</em></div>`;
     }
-    const zahl = (v, einheit) => v === undefined || v === null ? '' : `${Math.round(v)}${einheit}`;
+    if (std) f.push(folie(`<div class="wh">${std}</div>`));
     const m = di + 1;
-    if (d.time[m]) std += `<div class="kw-morgen"><span class="k-dim">Morgen</span>${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
-      <b class="w-max">${Math.round(d.temperature_2m_max[m])}°</b><span class="w-min">${Math.round(d.temperature_2m_min[m])}°</span></div>`;
-    return `<div class="k-mitte"><div class="k-zeile kw-oben">
-        ${wetterIcon(c.weather_code, c.is_day, { klasse: 'kw-icon', golden, zeit: n })}
-        <div class="kw-temp">${Math.round(c.temperature_2m)}°${c.temperature_2m < (opt.frostUnter ?? 5) ? frostSvg() : ''}</div>
-        <div class="kw-daten">
-          <span><span class="w-min">${Math.round(d.temperature_2m_min[di])}°</span> <span class="k-dim">/</span> <span class="w-max">${Math.round(d.temperature_2m_max[di])}°</span></span>
-          <span class="k-dim">gefühlt ${zahl(c.apparent_temperature, '°')}</span>
-          <span class="k-dim">${zahl(c.relative_humidity_2m, ' % Feuchte')}</span>
-          <span class="k-dim">${zahl(c.wind_speed_10m, ' km/h Wind')}</span>
-          <span class="k-dim">Sonne ${d.sunrise[di].slice(11)}</span>
-          <span class="k-dim">bis ${d.sunset[di].slice(11)}</span>
-        </div></div>
-      <div class="kw-std">${std}</div></div>`;
+    if (d.time[m]) f.push(folie(`<div class="k-label">Morgen</div><div class="wm">${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
+      <b class="w-max">${Math.round(d.temperature_2m_max[m])}°</b><span class="w-min">${Math.round(d.temperature_2m_min[m])}°</span></div>`));
+    return f;
   },
+  /* vier Termine in drei Folien: je zwei Zeilen, die nach oben weiterrücken */
   termine(){
     if (!DATEN.termine) return '';
     const liste = kommende().slice(0, CONFIG.karussell.termine), jetzt = Date.now();
     const ganz = DATEN.termine.filter(t => t.ganztag && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)).map(t => esc(t.titel));
-    if (!liste.length && !ganz.length) return '';
-    let html = '<div class="k-mitte"><div class="k-label">Termine</div><div class="kt">';
-    liste.forEach((t, i) => {
-      const d = new Date(t.start), kl = i === 0 ? ' erster' : '', tag = tagKurz(d);
-      html += `<div class="kt-titel${kl}">${esc(t.titel)}</div><div class="kt-zeit${kl}">${tag ? `<small>${tag}</small>` : ''}${hm(d)}</div>`;
-    });
-    return html + '</div>' + (ganz.length ? `<div class="kt-ganz k-dim">Heute: ${ganz.join(' · ')}</div>` : '') + '</div>';
+    const zeile = t => { const d = new Date(t.start), tag = tagKurz(d);
+      return `<div class="kt2-r"><b>${tag ? tag + ' ' : ''}${hm(d)}</b><span>${esc(t.titel)}</span></div>`; };
+    const fenster = liste.length <= 2 ? (liste.length ? [liste] : []) : liste.slice(0, -1).map((_, i) => liste.slice(i, i + 2));
+    const f = fenster.map(w => folie(`<div class="kt2">${w.map(zeile).join('')}</div>`));
+    if (ganz.length) f.push(folie(`<div class="k-label">Heute</div><div class="kt2">${ganz.map(g => `<div class="kt2-r"><span>${g}</span></div>`).join('')}</div>`));
+    return f;
   },
   abfahrt(){
-    const opt = modulDef('abfahrt').optionen, kasten = MODULE.abfahrt.render(opt);
-    if (!kasten) return '';
-    // dazu die nächsten Eckzeiten
-    const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
-    const plan = heute.arbeit && heute.arbeit > n ? heute : tagesPlan(m, opt);
-    const morgens = fahrtZeitfenster();          // abends nur Aufstehen + Arbeitsbeginn, keine Fahrt
-    const info = [morgens && plan.fahren && plan.fahren > n ? `Losfahren ${hm(plan.fahren)}` : '', plan.arbeit && plan.arbeit > n ? `Arbeit ${hm(plan.arbeit)}` : ''].filter(Boolean).join(' · ');
-    return `<div class="k-mitte">${kasten}<div class="k-info k-dim">${info}</div></div>`;
+    const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i) return '';
+    const oben = i.wecken ? dauerHtml(Math.max(0, i.rest)) : (i.rest <= 0 ? '<b>jetzt</b>' : '<small>in</small>' + dauerHtml(i.rest));
+    return [folie(`<div class="ab-l">${i.label}</div>`),
+            folie(`<div class="ab-o dh ${i.klasse}">${oben}</div><div class="ab-u">${hm(i.zeit)} Uhr</div>`)];
   },
   fahrzeit(){
     const opt = modulDef('fahrzeit').optionen, f = DATEN.fahrt;
     if (!fahrtZeitfenster() || !f || !fahrtKonfig().key || Date.now() - f.stand > 20 * 60000) return '';
     const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
-    const auto = `<svg class="${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
+    const auto = `<svg class="k-auto ${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
     const stau = f.stauMin ? `+${f.stauMin} Min durch Verkehr` : 'freie Fahrt';
     const km = f.meter ? ` · ${(f.meter / 1000).toFixed(1).replace('.', ',')} km` : '';
-    return `<div class="k-mitte"><div class="k-label">Fahrt zur Arbeit</div><div class="kf-haupt">${auto}<b class="${klasse}">${Math.round(f.sek / 60)} Min</b></div>
-      <div class="kf-ankunft">Ankunft ${hm(new Date(Date.now() + f.sek * 1000))}</div><div class="k-info k-dim">${stau}${km}</div></div>`;
+    return [folie(`<div class="k-label">Fahrt zur Arbeit</div><div class="fz1">${auto}<b class="${klasse}">${Math.round(f.sek / 60)}<small>Min</small></b></div>`),
+            folie(`<div class="k-label">Ankunft</div><div class="fz2 ${klasse}">${hm(new Date(Date.now() + f.sek * 1000))}</div><div class="fz3">${stau}${km}</div>`)];
   },
+  /* Zitat: zwei Zeilen riesig nacheinander, dann die Person, am Ende der QR-Code im Vollbild */
   zitat(){
     const [text, autor, quelle] = desTages(ZITATE);
-    const g = text.length < 60 ? 'kurz' : text.length < 120 ? 'mittel' : 'lang';
-    return `<div class="kz kz-${g}"><div class="k-label">Zitat des Tages</div>
-      <blockquote class="kz-text">„${esc(text)}“</blockquote>
-      <div class="kz-fuss"><div class="kz-autor"><span class="kz-strich"></span>${esc(autor)}${quelle ? `<small>${esc(quelle)}</small>` : ''}</div>
-      ${qrHtml(text, autor, quelle)}</div></div>`;
+    const hoch = !quer(), maxC = hoch ? 10 : 15, pro = hoch ? 6 : 2;
+    const zeilen = []; let z = '';
+    for (const w of text.split(' ')) { if (z && (z + ' ' + w).length > maxC) { zeilen.push(z); z = w; } else z = z ? z + ' ' + w : w; }
+    if (z) zeilen.push(z);
+    zeilen[0] = '„' + zeilen[0]; zeilen[zeilen.length - 1] += '“';
+    const f = [];
+    for (let i = 0; i < zeilen.length; i += pro) {
+      const teil = zeilen.slice(i, i + pro), wörter = teil.join(' ').split(' ').length;
+      f.push({ h: folie(`<div class="kz-t">${teil.map(esc).join('<br>')}</div>`), s: Math.max(4, Math.round(2.5 + wörter * 0.5)) });
+    }
+    f.push({ h: folie(`<div class="k-label">Zitat des Tages</div><div class="kza-n">${esc(autor)}</div>${quelle ? `<div class="kza-q">${esc(quelle)}</div>` : ''}`), s: 6 });
+    if (CONFIG.teilen.qr) {
+      const link = teilenLink(text, autor, quelle); let svg = ''; try { svg = qrSvg(link); } catch(e) { console.error('QR', e); }
+      if (svg) f.push({ h: folie(`<div class="kqr">${svg}</div>`), s: 12, qr: link });
+    }
+    return f;
   },
-  motivation(){ return textSeite('Für heute', desTages(MOTIVATION, 5), 'kq-text'); },
-  dank(){ return textSeite('Abendfrage', 'Wofür bin ich heute dankbar?', 'kq-frage', desTages(DANK_HINWEISE, 2)); },
-  positiv(){ return textSeite('Abendfrage', 'Was war heute positiv?', 'kq-frage', desTages(POSITIV_HINWEISE, 4)); },
-  kompliment(){ return textSeite('Für dich', desTages(KOMPLIMENTE, 7), 'kq-text kq-warm'); },
+  motivation(){ return textFolie('Für heute', desTages(MOTIVATION, 5)); },
+  dank(){ return [textFolie('Abendfrage', 'Wofür bin ich heute dankbar?', 8), textFolie('Denkhilfe', desTages(DANK_HINWEISE, 2), 7, 'kz-warm')]; },
+  positiv(){ return [textFolie('Abendfrage', 'Was war heute positiv?', 8), textFolie('Denkhilfe', desTages(POSITIV_HINWEISE, 4), 7, 'kz-warm')]; },
+  kompliment(){ return textFolie('Für dich', desTages(KOMPLIMENTE, 7), undefined, 'kz-warm'); },
 };
-function textSeite(label, text, klasse, hinweis){
-  return `<div class="kq"><div class="k-label">${label}</div><div class="${klasse}">${esc(text)}</div>${hinweis ? `<div class="kq-hinweis">${esc(hinweis)}</div>` : ''}</div>`;
-}
+const RICHTUNG = { termine: 'hoch' };   // Termine rücken von unten nach oben, alles andere gleitet von rechts
 
 /* ---------- Inhalte: täglich wechselnd, gleich für den ganzen Tag ---------- */
 const ggt = (a, b) => b ? ggt(b, a % b) : a;
@@ -1056,7 +1079,7 @@ function qrSvg(inhalt){
   if (!window.qrcode) {
     if (Date.now() - qrLaedtSeit > 5 * 60000) {
       qrLaedtSeit = Date.now();
-      const s = document.createElement('script'); s.src = CONFIG.teilen.qrBibliothek; s.onload = () => { KARUSSELL.html = ''; zeichneAlles(); };
+      const s = document.createElement('script'); s.src = CONFIG.teilen.qrBibliothek; s.onload = () => zeichneAlles();
       document.head.appendChild(s);
     }
     return '';
@@ -1069,77 +1092,100 @@ function qrSvg(inhalt){
   }
   return qrMemo[inhalt];
 }
-function qrHtml(text, autor, quelle){
-  if (!CONFIG.teilen.qr) return '';
-  let svg = ''; try { svg = qrSvg(teilenLink(text, autor, quelle)); } catch(e) { console.error('QR', e); }
-  return svg ? `<div class="kz-qr">${svg}<span>Scannen &amp; teilen</span></div>` : '';
+let toastZeit;
+function toast(text){
+  const e = $('#toast'); e.textContent = text; e.classList.add('an');
+  clearTimeout(toastZeit); toastZeit = setTimeout(() => e.classList.remove('an'), 2500);
 }
-/* Antippen des QR-Codes: groß zum Scannen, nochmal tippen oder 45 s → zurück */
-let qrGrossBis = 0;
-document.addEventListener('pointerup', e => {
-  if (qrGrossBis) { qrGrossBis = 0; $('#qr-gross').classList.remove('offen'); e.stopPropagation(); return; }
-  const q = e.target.closest && e.target.closest('.kz-qr');
-  if (!q || !imKarussell()) return;
-  qrGrossBis = Date.now() + 45000;
-  $('#qr-gross').innerHTML = q.querySelector('svg').outerHTML + '<p>Mit der Handy-Kamera scannen · Antippen schließt</p>';
-  $('#qr-gross').classList.add('offen');
-}, true);
+async function kopiere(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a);
+      a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e2) { return false; }
+  }
+}
 
-const KARUSSELL = { id: null, seit: 0, html: '', liste: [] };
+/* ---------- Ablauf: alle Folien aller eingeschalteten Seiten hintereinander ---------- */
+const KARUSSELL = { id: null, i: 0, seit: 0, html: '', folge: [], fitKey: '' };
 const imKarussell = () => !imEditor() && !document.body.classList.contains('nacht') && tagAnsicht() === 'karussell';
-function seiteHtml(id){ try { return SEITEN[id](); } catch(e) { console.error('Karussell', id, e); return ''; } }
+const teilSek = () => Math.max(5, Math.round(takt() / 2));
+const dauer = f => f.s ?? (f.n > 1 ? teilSek() : takt());
+function seiteFolien(id){
+  try { const a = toArr(SEITEN[id]()); return a.map((x, i) => Object.assign({ id, i, n: a.length }, typeof x === 'string' ? { h: x } : x)); }
+  catch(e) { console.error('Karussell', id, e); return []; }
+}
+function baueFolge(){
+  const f = [];
+  for (const id of CONFIG.karussell.seiten) if (seiteAn(id)) f.push(...seiteFolien(id));
+  return f.length ? f : seiteFolien('uhr');
+}
+const aktuelleFolie = () => KARUSSELL.folge.find(f => f.id === KARUSSELL.id && f.i === KARUSSELL.i) || null;
 function blaettern(schritt){
-  const l = KARUSSELL.liste; if (!l.length) return;
-  const i = Math.max(0, l.indexOf(KARUSSELL.id));
-  KARUSSELL.id = l[(i + schritt + l.length) % l.length]; KARUSSELL.seit = Date.now();
+  const l = KARUSSELL.folge; if (!l.length) return;
+  const k = Math.max(0, l.findIndex(f => f.id === KARUSSELL.id && f.i === KARUSSELL.i));
+  const f = l[(k + schritt + l.length) % l.length];
+  KARUSSELL.id = f.id; KARUSSELL.i = f.i; KARUSSELL.seit = Date.now();
 }
 function zeichneKarussell(){
   const an = imKarussell(), vorher = document.body.classList.contains('karussell');
   document.body.classList.toggle('karussell', an);
   if (an !== vorher) pixelShift();
   if (!an) return;
-  // Seiten = eingeschaltete Module, die gerade etwas zu zeigen haben
-  KARUSSELL.liste = CONFIG.karussell.seiten.filter(id => seiteAn(id) && seiteHtml(id));
-  if (!KARUSSELL.liste.length) KARUSSELL.liste = ['uhr'];
-  if (qrGrossBis && Date.now() > qrGrossBis) { qrGrossBis = 0; $('#qr-gross').classList.remove('offen'); }
-  if (qrGrossBis) KARUSSELL.seit = Date.now();              // großer QR-Code offen: nicht weiterblättern
-  if (!KARUSSELL.liste.includes(KARUSSELL.id)) { KARUSSELL.id = KARUSSELL.liste[0]; KARUSSELL.seit = Date.now(); }
-  else if (Date.now() - KARUSSELL.seit >= takt() * 1000 - 200) blaettern(1);
-  const html = seiteHtml(KARUSSELL.id);
+  const folge = KARUSSELL.folge = baueFolge();
+  let k = folge.findIndex(f => f.id === KARUSSELL.id && f.i === KARUSSELL.i);
+  if (k < 0) {                                           // aktuelle Folie gibt es nicht mehr
+    k = Math.max(0, folge.findIndex(f => f.id === KARUSSELL.id));
+    KARUSSELL.id = folge[k].id; KARUSSELL.i = folge[k].i; KARUSSELL.seit = Date.now();
+  } else if (Date.now() - KARUSSELL.seit >= dauer(folge[k]) * 1000 - 200) {
+    k = (k + 1) % folge.length; KARUSSELL.id = folge[k].id; KARUSSELL.i = folge[k].i; KARUSSELL.seit = Date.now();
+  }
+  const cur = folge[k];
+  document.body.classList.toggle('k-qr', !!cur.qr);        // QR-Code im Vollbild ohne Kopfzeile
   const akku = modulDef('akku');
   const akkuHtml = akku && sichtbar(akku) ? MODULE.akku.render(akku.optionen) : '';
   if ($('#k-akku').innerHTML !== akkuHtml) $('#k-akku').innerHTML = akkuHtml;
-  $('#k-uhr').textContent = KARUSSELL.id === 'uhr' ? '' : hm(new Date());
-  // Fortschritt: ein Strich je Seite, der aktuelle füllt sich in der Anzeigedauer
-  const punkte = KARUSSELL.liste.length > 1 ? KARUSSELL.liste.map((id, i) => {
-    const pos = i - KARUSSELL.liste.indexOf(KARUSSELL.id);
-    return pos === 0 ? `<i class="an" data-s="${KARUSSELL.seit}"><b style="animation-duration:${qrGrossBis ? 0 : takt()}s"></b></i>` : `<i${pos < 0 ? ' class="war"' : ''}></i>`;
-  }).join('') : '';
+  $('#k-uhr').textContent = cur.id === 'uhr' ? '' : hm(new Date());
+  const punkte = folge.length > 1 ? folge.map((f, j) => j === k
+    ? `<i class="an"><b data-s="${KARUSSELL.seit}" style="animation-duration:${dauer(f)}s"></b></i>` : `<i${j < k ? ' class="war"' : ''}></i>`).join('') : '';
   if ($('#k-punkte').innerHTML !== punkte) $('#k-punkte').innerHTML = punkte;
-  const el = $('#k-seite');
-  if (html !== KARUSSELL.html || el.dataset.id !== KARUSSELL.id) {
-    const neu = el.dataset.id !== KARUSSELL.id;
-    KARUSSELL.html = html; el.dataset.id = KARUSSELL.id; el.innerHTML = `<div class="k-inhalt">${html}</div>`;
-    const inn = el.firstChild;
-    if (neu && inn.animate) inn.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });   // weich von unten einblenden
+  const el = $('#k-seite'), key = cur.id + '|' + cur.i;
+  if (el.dataset.key !== key || cur.h !== KARUSSELL.html) {
+    const neu = el.dataset.key !== key, gleicheSeite = neu && el.dataset.key && el.dataset.key.split('|')[0] === cur.id;
+    KARUSSELL.html = cur.h; el.dataset.key = key; el.innerHTML = cur.h;
+    if (neu && el.firstChild.animate) {                      // weich einblenden: Termine von unten, Folien einer Seite von rechts, neue Seite leicht von unten
+      const von = gleicheSeite ? (RICHTUNG[cur.id] === 'hoch' ? 'translateY(45%)' : 'translateX(14%)') : 'translateY(5%)';
+      el.firstChild.animate([{ opacity: 0, transform: von }, { opacity: 1, transform: 'none' }], { duration: gleicheSeite ? 650 : 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
   }
   passeSeite();
 }
-/* Seite so weit vergrößern, bis Breite oder Höhe ausgefüllt ist */
+/* Big Mode: größte Schrift suchen, bei der die Folie noch ganz in den Platz passt */
+const passt = (inn, H) => inn.offsetHeight <= H && ![inn, ...inn.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1);
 function passeSeite(){
-  const el = $('#k-seite'), f = $('#k-flaeche');
-  if (!el.offsetWidth) return;
-  const s = Math.min((f.clientWidth - 8) / el.offsetWidth, (f.clientHeight - 6) / el.offsetHeight);
-  el.style.transform = `translate(-50%,-50%) scale(${s.toFixed(3)})`;
+  const el = $('#k-seite'), f = $('#k-flaeche'), fit = el.firstElementChild;
+  if (!fit) return;
+  const W = f.clientWidth - 8, H = f.clientHeight - 6;
+  if (W <= 0 || H <= 0) return;
+  const key = [KARUSSELL.id, KARUSSELL.i, W, H, fit.innerHTML].join('|');
+  if (key === KARUSSELL.fitKey) return;
+  el.style.width = W + 'px'; fit.style.height = H + 'px';
+  const inn = fit.firstElementChild;
+  let lo = 24, hi = 900;
+  for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; fit.style.fontSize = m + 'px'; if (passt(inn, H)) lo = m; else hi = m; }
+  fit.style.fontSize = Math.floor(lo) + 'px'; KARUSSELL.fitKey = key;
 }
-/* Wischen blättert */
-let wischStart = null;
-document.addEventListener('pointerdown', e => { wischStart = imKarussell() && !e.target.closest('#bedienung,#panel') ? e.clientX : null; });
-document.addEventListener('pointerup', e => {
-  if (wischStart === null) return;
-  const weg = e.clientX - wischStart; wischStart = null;
-  if (Math.abs(weg) > 60) { blaettern(weg < 0 ? 1 : -1); zeichneAlles(); }
+/* Antippen: Mitte und rechts = weiter, linker Rand = zurück (wie bei Status-Meldungen), oberer Rand = Bedienung.
+   Auf der QR-Folie kopiert ein Tipp in die Mitte den Link. Wischen blättert ebenfalls. */
+let tippStart = null;
+document.addEventListener('pointerdown', e => { tippStart = imKarussell() && !e.target.closest('#bedienung,#panel') ? { x: e.clientX, y: e.clientY } : null; });
+document.addEventListener('pointerup', async e => {
+  if (!tippStart) return;
+  const dx = e.clientX - tippStart.x, dy = e.clientY - tippStart.y, y0 = tippStart.y; tippStart = null;
+  if (Math.abs(dx) > 60) { blaettern(dx < 0 ? 1 : -1); zeichneAlles(); return; }
+  if (Math.hypot(dx, dy) > 20 || y0 < innerHeight * 0.2) return;     // oben öffnet die Bedienung (anderer Handler)
+  const x = e.clientX / innerWidth, cur = aktuelleFolie();
+  if (cur && cur.qr && x > 0.25 && x < 0.75) { toast(await kopiere(cur.qr) ? '✓ Link kopiert' : 'Kopieren nicht möglich'); KARUSSELL.seit = Date.now(); return; }
+  blaettern(x < 0.25 ? -1 : 1); zeichneAlles();
 });
 
 /* Uhr so groß wie möglich (halbe Breite bzw. Bildschirmhöhe), Datum deutlich kleiner darunter */
@@ -1310,6 +1356,7 @@ document.addEventListener('pointerdown', e => {
     zeichneAlles(); return;
   }
   if ($('#panel').classList.contains('offen') || imEditor()) return;
+  if (imKarussell() && e.clientY > innerHeight * 0.2 && !e.target.closest('#bedienung')) return;   // Karussell: nur der obere Rand öffnet die Bedienung
   zeigeBedienung();
 });
 document.addEventListener('mousemove', () => zeigeBedienung());

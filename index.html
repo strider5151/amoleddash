@@ -1,7 +1,7 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.20.2 · 2026-12-02 -->
+<!-- AmoledDash · v0.20.3 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -431,7 +431,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.20.2 · 02.12.2026',
+  version: '0.20.3 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -546,7 +546,12 @@ function urlaubTermin(){
   return (DATEN.termine || []).find(t => t.ganztag && wort.test(t.titel)
     && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)) || null;
 }
-const urlaubAktiv = () => { if (EINST.urlaub) return true; const t = urlaubTermin(); return !!t && EINST.urlaubIgnoriert !== t.start; };
+const urlaubAktiv = () => {
+  if (EINST.urlaub) return true;
+  const t = urlaubTermin();
+  // Per Befehl abgeschaltet (EINST.urlaubAus = Zeitpunkt): ein Urlaubstermin, der davor begann, zählt nicht
+  return !!t && EINST.urlaubIgnoriert !== t.start && !(EINST.urlaubAus && new Date(t.start) <= EINST.urlaubAus);
+};
 let urlaubWar = false;
 function pruefeUrlaub(){
   const t = urlaubTermin();
@@ -1244,7 +1249,7 @@ const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Üb
 function befehl(roh){
   const [b, wert] = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
   const frei = () => { EINST.profil = null; EINST.fest = null; EINST.profilBis = 0; };
-  const urlaub = an => { EINST.urlaub = an; if (an) EINST.urlaubAn = {}; const t = urlaubTermin(); EINST.urlaubIgnoriert = !an && t ? t.start : null; };
+  const urlaub = an => { EINST.urlaub = an; if (an) EINST.urlaubAn = {}; const t = urlaubTermin(); EINST.urlaubIgnoriert = !an && t ? t.start : null; EINST.urlaubAus = an ? 0 : Date.now(); };   // urlaubAus: gilt auch, wenn der Kalender erst nach dem Befehl geladen wird
   let text = '';
   if (MODUS_NAMEN[b]) { EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
   else if (b === 'urlaub') { urlaub(true); text = 'Modus Urlaub'; }

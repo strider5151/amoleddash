@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.20.0 · 2026-12-02 -->
+<!-- AmoledDash · v0.20.1 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -375,7 +375,7 @@ body.editor #bedienung{display:none}
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter.</p>
     <h3>Modi verwalten</h3>
     <div class="p-zeile"><span>Aktiver Modus</span><select id="eProfil" aria-label="Aktiver Modus"></select></div>
-    <p class="hinweis">Urlaub schaltest du oben bzw. per Kalender ein, „Guten Morgen“ nur per Befehl.</p>
+    <p class="hinweis">Urlaub schaltest du oben bzw. per Kalender ein.</p>
     <label for="mModus">Modus bearbeiten</label>
     <select id="mModus" aria-label="Modus bearbeiten"></select>
     <p class="hinweis">Haken = diese Karussell-Seite läuft in diesem Modus.</p>
@@ -431,7 +431,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.20.0 · 02.12.2026',
+  version: '0.20.1 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -477,7 +477,6 @@ const CONFIG = {
     leonie:   { name: 'Leonie',   seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment'],
                 datum: false, termineHeute: true, aufstehenNur: true },
-    morgen:   { name: 'Guten Morgen', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit'], maxStunden: 3 },   // endet spätestens bei Arbeitsbeginn
   },
   // QR-Code beim Zitat: führt auf t.html (gleiches Repo), dort Kopieren / Teilen
   teilen: { qr: true, url: 'https://strider5151.github.io/amoleddash/t.html',
@@ -514,7 +513,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, profil:null, profilBis:0, fest:null, vorModus:null }, ladeEinst());
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, profil:null, profilBis:0, fest:null, vorModus:null, nachtAus:0 }, ladeEinst());
 
 /* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -947,7 +946,6 @@ function platziereModule(){
 }
 function zeichneAlles(){
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
-  pruefeProfil();
   pruefeUrlaub();
   for (const x of instanzen) {
     let html;
@@ -985,7 +983,6 @@ function modiAlle(){
   return m;
 }
 function aktiverModusId(){
-  if (EINST.profil === 'morgen') return 'morgen';
   if (urlaubAktiv()) return 'urlaub';
   return EINST.profil && modiAlle()[EINST.profil] ? EINST.profil : 'standard';
 }
@@ -1241,24 +1238,22 @@ function passeSeite(){
   fit.style.fontSize = Math.floor(lo) + 'px'; KARUSSELL.fitKey = key;
 }
 /* ---------- Befehle von außen: …/amoleddash/#b=<befehl> (Alexa → MacroDroid → Fully, oder Browser) ----------
-   big, uebersicht, auto, nacht, urlaub, urlaub-aus, arbeit, leonie, morgen, standard,
+   big, uebersicht, auto, nacht, urlaub, urlaub-aus, arbeit, leonie, standard, morgen (beendet nur die Nacht),
    uhr / wetter / termine / zitat … (nur diese Seite, groß), weiter, zurueck, hell:50 (nur in Fully) */
 const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Übersicht', info: 'Übersicht', auto: 'Auto', nacht: 'Nacht' };
 function befehl(roh){
-  const [b, wert] = String(roh).toLowerCase().trim().split(/[:=]/);
+  const [b, wert] = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
   const frei = () => { EINST.profil = null; EINST.fest = null; EINST.profilBis = 0; };
   const urlaub = an => { EINST.urlaub = an; if (an) EINST.urlaubAn = {}; const t = urlaubTermin(); EINST.urlaubIgnoriert = !an && t ? t.start : null; };
   let text = '';
-  if (MODUS_NAMEN[b]) { frei(); EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
+  if (MODUS_NAMEN[b]) { EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
   else if (b === 'urlaub') { urlaub(true); text = 'Modus Urlaub'; }
   else if (b === 'urlaub-aus') { urlaub(false); text = 'Urlaub aus'; }
-  else if (modiAlle()[b] && !['urlaub', 'morgen', 'standard'].includes(b)) { frei(); urlaub(false); EINST.profil = b; EINST.modus = 'karussell'; text = 'Modus ' + modiAlle()[b].name; }
-  else if (b === 'morgen') {
-    if (EINST.profil !== 'morgen') EINST.vorModus = EINST.modus;
-    frei(); EINST.profil = 'morgen'; EINST.modus = 'karussell';
-    const jetzt = Date.now(), p = tagesPlan(new Date(), modulDef('abfahrt').optionen), grenze = jetzt + CONFIG.profile.morgen.maxStunden * 3600e3;
-    EINST.profilBis = p.arbeit && +p.arbeit > jetzt ? Math.min(+p.arbeit, grenze) : grenze;
-    text = 'Guten Morgen';
+  else if (modiAlle()[b] && !['urlaub', 'standard'].includes(b)) { frei(); urlaub(false); EINST.profil = b; EINST.modus = 'karussell'; text = 'Modus ' + modiAlle()[b].name; }
+  else if (b === 'morgen') {            // Guten Morgen: nur die Nacht beenden, danach gilt der heutige Modus
+    if (EINST.modus === 'nacht') EINST.modus = null;
+    const n = new Date(); let s = nachtStart(n); if (s <= n) s = new Date(+s + 864e5);
+    EINST.nachtAus = +s; text = 'Guten Morgen';
   }
   else if (b === 'standard') { frei(); urlaub(false); EINST.modus = null; text = 'Standard'; }
   else if (b === 'weiter' || b === 'zurueck') { blaettern(b === 'weiter' ? 1 : -1); zeichneAlles(); return; }
@@ -1272,12 +1267,6 @@ function befehl(roh){
   else { toast('Unbekannter Befehl: ' + b); return; }
   schreibEinst(EINST); KARUSSELL.id = null; KARUSSELL.seit = 0;
   zeigeModus(); platziereModule(); zeichneAlles(); toast('✓ ' + text);
-}
-/* „Guten Morgen“ endet von selbst, dann gilt wieder der vorherige Modus */
-function pruefeProfil(){
-  if (EINST.profil === 'morgen' && Date.now() > EINST.profilBis) {
-    EINST.profil = null; EINST.modus = EINST.vorModus || null; EINST.profilBis = 0; schreibEinst(EINST); zeigeModus();
-  }
 }
 function hashBefehl(){
   const m = location.hash.match(/[#&]b=([^&]+)/); if (!m) return;
@@ -1418,6 +1407,7 @@ function nachtStart(n){
 function istNacht(){
   if (imEditor()) return false;
   if (modus() !== 'auto') return modus() === 'nacht';
+  if (Date.now() < EINST.nachtAus) return false;          // „Guten Morgen“ hat die Nacht beendet
   const n = new Date(), ende = nachtEnde(n);
   if (n < nachtStart(n) || n >= ende.zeit) return false;
   if (!ende.routine) {   // ohne Routine-Termin: Abfahrt weckt als Sicherheit

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.20.1 · 2026-12-02 -->
+<!-- AmoledDash · v0.20.2 · 2026-12-02 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -431,7 +431,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.20.1 · 02.12.2026',
+  version: '0.20.2 · 02.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1269,8 +1269,9 @@ function befehl(roh){
   zeigeModus(); platziereModule(); zeichneAlles(); toast('✓ ' + text);
 }
 function hashBefehl(){
-  const m = location.hash.match(/[#&]b=([^&]+)/); if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);
+  const m = location.hash.match(/[#&]b=([^&]+)/) || location.search.match(/[?&]b=([^&]+)/);   // #b=… oder ?b=… (falls das # unterwegs verloren geht)
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);
   befehl(decodeURIComponent(m[1]));
 }
 window.addEventListener('hashchange', hashBefehl);

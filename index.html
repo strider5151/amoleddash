@@ -1,7 +1,7 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.21.0 · 2026-12-02 -->
+<!-- AmoledDash · v0.22.0 · 2026-12-03 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -138,12 +138,14 @@ body.nacht .modul-uhr{width:100%}
 body.abwesend #buehne,body.abwesend #karussell,body.abwesend #status{visibility:hidden}
 
 /* Karussell „Big Mode“: jede Folie füllt den Platz, passeSeite() sucht die größte Schrift, die noch passt */
-#karussell{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
+#karussell{display:none;position:fixed;top:max(4px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
   left:max(34px,env(safe-area-inset-left));right:max(34px,env(safe-area-inset-right));
   flex-direction:column;transition:transform 3s ease-in-out;font-variant-numeric:tabular-nums}
 body.karussell #karussell{display:flex}
 body.karussell #buehne{display:none}
-#k-kopf{display:flex;justify-content:space-between;align-items:center;height:11vmin;flex:none;color:var(--dim)}
+/* Kopfzeile (kleine Uhr, Akku) liegt über der Fläche; braucht eine Folie den Platz oben, wird sie ausgeblendet */
+#k-kopf{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;display:flex;justify-content:space-between;align-items:center;height:11vmin;color:var(--dim)}
+body.k-kopf-weg #k-kopf{visibility:hidden}
 #k-kopf .akku{font-size:7vmin}
 #k-uhr{margin-left:auto;font-size:9vmin;font-weight:400;line-height:1;letter-spacing:.02em}
 body.k-qr #k-kopf{display:none}
@@ -351,8 +353,9 @@ body.editor #bedienung{display:none}
     <h2>AmoledDash</h2>
     <div class="ver" id="version"></div>
 
-    <div class="p-zeile"><span><b>Urlaub</b> (nur Uhr und Wetter)</span><input type="checkbox" id="eUrlaub" aria-label="Urlaub"></div>
-    <p class="hinweis" id="urlaubInfo"></p>
+    <div class="p-zeile"><span><b>Aktiver Modus</b></span><select id="eProfil" aria-label="Aktiver Modus"></select></div>
+    <p class="hinweis" id="modusInfo"></p>
+    <p class="hinweis" id="befehlInfo"></p>
 
     <h3>Module</h3>
     <div id="modulListe"></div>
@@ -375,9 +378,6 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Zufällige Reihenfolge</span><input type="checkbox" id="eZufall" aria-label="Zufällige Reihenfolge"></div>
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter. Zufällig: jede Runde neu gemischt, die Folien einer Seite bleiben in ihrer Reihenfolge.</p>
     <h3>Modi verwalten</h3>
-    <div class="p-zeile"><span>Aktiver Modus</span><select id="eProfil" aria-label="Aktiver Modus"></select></div>
-    <p class="hinweis">Urlaub kannst du hier, oben per Haken oder per Kalender einschalten.</p>
-    <p class="hinweis" id="befehlInfo"></p>
     <label for="mModus">Modus bearbeiten</label>
     <select id="mModus" aria-label="Modus bearbeiten"></select>
     <p class="hinweis">Haken = diese Karussell-Seite läuft in diesem Modus.</p>
@@ -433,7 +433,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.21.0 · 02.12.2026',
+  version: '0.22.0 · 03.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -514,8 +514,10 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaub:false, urlaubAn:{}, urlaubKey:null, urlaubIgnoriert:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, profil:null, profilBis:0, fest:null, vorModus:null, nachtAus:0, urlaubAus:0, zufall:false, letzterBefehl:null }, ladeEinst());
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, zuletztModus:null, fest:null, nachtAus:0, zufall:false, letzterBefehl:null }, ladeEinst());
+/* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
+for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
 
 /* Einrichtungs-Link: …/amoleddash/#kal=<Apps-Script-Adresse>&token=<Token>
    speichert beides im Handy und entfernt es sofort wieder aus der Adresse. */
@@ -540,25 +542,22 @@ const stromAn     = () => EINST.strom === null ? CONFIG.strom.an : EINST.strom;
 const lageNormal = m => Object.assign({ an: m.an, pos: m.pos, s: 1, sh: 1 }, EINST.layout[m.modul]);
 /* Ein/Aus im Urlaub: eigene Liste, das normale Layout bleibt unberührt */
 const imUrlaubAn = m => EINST.urlaubAn[m.modul] ?? CONFIG.urlaub.module.includes(m.modul);
-/* Urlaub = von Hand eingeschaltet ODER laufender ganztägiger Kalendertermin „Urlaub“.
-   Von Hand ausgeschaltet bleibt er für genau diesen Termin aus. */
-function urlaubTermin(){
+/* Laufender ganztägiger Termin, dessen Titel zum Test passt */
+function ganztagJetzt(test){
   if (DATEN.demo) return null;
-  const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i'), jetzt = Date.now();
-  return (DATEN.termine || []).find(t => t.ganztag && wort.test(t.titel)
-    && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)) || null;
+  const jetzt = Date.now();
+  return (DATEN.termine || []).find(t => t.ganztag && test(String(t.titel)) && new Date(t.start) <= jetzt && jetzt < new Date(t.ende)) || null;
 }
-const urlaubAktiv = () => {
-  if (EINST.urlaub) return true;
-  const t = urlaubTermin();
-  // Per Befehl abgeschaltet (EINST.urlaubAus = Zeitpunkt): ein Urlaubstermin, der davor begann, zählt nicht
-  return !!t && EINST.urlaubIgnoriert !== t.start && !(EINST.urlaubAus && new Date(t.start) <= EINST.urlaubAus);
-};
+function urlaubTermin(){
+  const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i');
+  return ganztagJetzt(s => wort.test(s));
+}
+const urlaubAktiv = () => aktiverModusId() === 'urlaub';
 let urlaubWar = false;
 function pruefeUrlaub(){
   const t = urlaubTermin();
   if (t && EINST.urlaubKey !== t.start) {             // neuer Urlaubstermin: wieder nur Uhr + Wetter
-    EINST.urlaubKey = t.start; if (!EINST.urlaub) EINST.urlaubAn = {}; schreibEinst(EINST);
+    EINST.urlaubKey = t.start; if (!(EINST.hand && EINST.hand.id === 'urlaub')) EINST.urlaubAn = {}; schreibEinst(EINST);
   }
   const u = urlaubAktiv();
   if (u !== urlaubWar) { urlaubWar = u; if (!u) holeFahrt(); }
@@ -732,7 +731,9 @@ function tagesPlan(tag, opt){
     if (t) plan[name] = t.start;
     if (t && name === 'arbeit') plan.arbeitEnde = t.ende;
   }
-  const alt = planMemo[key] || {}, neu = Object.assign({}, alt, plan);
+  // Gemerkt wird nur Vergangenes (beendete Termine liefert der Kalender nicht mehr); Zukünftiges gilt nur, solange es im Kalender steht
+  const alt = planMemo[key] || {}, echt = kalenderBereit() && !DATEN.demo, jetzt = Date.now();
+  const neu = Object.assign({}, echt ? Object.fromEntries(Object.entries(alt).filter(([, v]) => new Date(v) <= jetzt)) : alt, plan);
   if (!DATEN.demo && JSON.stringify(neu) !== JSON.stringify(alt)) {
     planMemo[key] = neu;
     for (const k of Object.keys(planMemo)) if (Date.now() - new Date(k) > 3 * 864e5) delete planMemo[k];
@@ -989,10 +990,56 @@ function modiAlle(){
   for (const [id, p] of Object.entries(EINST.modi)) if (!CONFIG.profile[id]) m[id] = Object.assign({ name: id, seiten: [] }, p, { eigen: true });
   return m;
 }
-function aktiverModusId(){
-  if (urlaubAktiv()) return 'urlaub';
-  return EINST.profil && modiAlle()[EINST.profil] ? EINST.profil : 'standard';
+/* Welcher Modus gilt?
+   1. Kalender: ganztägig „Urlaub“ → Urlaub · ganztägig „Modus <Name>“ → dieser Modus · Tag mit „Arbeit“ / „Zur Arbeit fahren“ → Arbeit · sonst frei.
+   2. Von Hand (Alexa-Befehl oder Zahnrad, EINST.hand) geht vor, bis sich die Kalenderlage ändert (neuer Termin, neuer Arbeitstag,
+      Urlaub beginnt/endet). Danach bestimmt wieder der Kalender. Ohne Kalenderangabe gilt Standard. */
+const kalenderBereit = () => Array.isArray(DATEN.termine);
+function modusPerName(n){
+  const x = String(n).toLowerCase().trim(), alle = modiAlle();
+  return Object.keys(alle).find(id => id === x || String(alle[id].name).toLowerCase() === x) || null;
 }
+let lageMemo = null;
+function kalenderLage(ohneUrlaub = false){
+  const mk = Math.floor(Date.now() / 1000) + '|' + ohneUrlaub + '|' + JSON.stringify(EINST.modi).length;
+  if (!lageMemo || lageMemo.k !== mk || lageMemo.t !== DATEN.termine) lageMemo = { k: mk, t: DATEN.termine, v: kalenderLageNeu(ohneUrlaub) };
+  return lageMemo.v;
+}
+function kalenderLageNeu(ohneUrlaub){
+  if (!kalenderBereit() || DATEN.demo) return { id: null, key: 'frei', grund: 'kein Kalender' };
+  const u = !ohneUrlaub && urlaubTermin();
+  if (u) return { id: 'urlaub', key: 'urlaub|' + u.start, grund: `ganztägig „${u.titel}“` };
+  const mt = ganztagJetzt(s => { const x = s.match(/^\s*modus\s+(.+?)\s*$/i); return !!x && !!modusPerName(x[1]) && (!ohneUrlaub || modusPerName(x[1]) !== 'urlaub'); });
+  if (mt) { const id = modusPerName(mt.titel.match(/^\s*modus\s+(.+?)\s*$/i)[1]); return { id, key: 'modus|' + id + '|' + mt.start, grund: `ganztägig „${mt.titel}“` }; }
+  const n = new Date(), p = tagesPlan(n, modulDef('abfahrt').optionen);
+  if (p.arbeit || p.fahren) return { id: 'arbeit', key: 'arbeit|' + n.toDateString(), grund: 'Arbeitstag (Termin „Arbeit“)' };
+  return { id: null, key: 'frei', grund: 'kein Urlaub, kein Arbeitstag' };
+}
+function setzeHand(id){
+  EINST.hand = id ? { id, key: kalenderBereit() ? kalenderLage().key : null } : null;   // key null = wird beim ersten Kalenderabruf gesetzt
+  EINST.fest = null; KARUSSELL.id = null;
+}
+const OHNE_URLAUB = '@ohne-urlaub';   // „Urlaub aus“ kam vor dem Kalender: wird beim ersten Abruf aufgelöst
+function aktiverModusId(){
+  const alle = modiAlle(), h = EINST.hand;
+  if (!kalenderBereit()) {               // Kalender noch nicht geladen (direkt nach dem Neuladen): letzten Stand weiterzeigen
+    if (h && alle[h.id]) return h.id;
+    const z = EINST.zuletztModus;
+    return z && alle[z] && !(h && h.id === OHNE_URLAUB && z === 'urlaub') ? z : 'standard';
+  }
+  const k = kalenderLage();
+  if (h && h.id === OHNE_URLAUB) {
+    EINST.hand = urlaubTermin() ? { id: kalenderLage(true).id || 'standard', key: k.key } : null; schreibEinst(EINST);
+    return aktiverModusId();
+  }
+  if (h && alle[h.id]) {
+    if (h.key === null) { h.key = k.key; schreibEinst(EINST); }   // Befehl kam vor dem Kalender
+    if (h.key === k.key) return merkeModus(h.id);
+  }
+  if (h) { EINST.hand = null; schreibEinst(EINST); }               // Kalenderlage hat sich geändert: Hand-Wahl ist abgelaufen
+  return merkeModus(k.id && alle[k.id] ? k.id : 'standard');
+}
+function merkeModus(id){ if (EINST.zuletztModus !== id) { EINST.zuletztModus = id; schreibEinst(EINST); } return id; }
 const profilDef = () => modiAlle()[aktiverModusId()];
 const toArr = x => Array.isArray(x) ? x : (x ? [x] : []);
 const folie = (inner, klasse = '') => `<div class="k-fit"><div class="k-in ${klasse}">${inner}</div></div>`;
@@ -1244,6 +1291,9 @@ function zeichneKarussell(){
   }
   passeSeite();
 }
+/* Schrift (Fraunces) kommt erst nach der ersten Messung an: dann neu einpassen */
+const neuEinpassen = () => { KARUSSELL.fitKey = ''; passeSeite(); };
+if (document.fonts) { document.fonts.addEventListener?.('loadingdone', neuEinpassen); document.fonts.ready.then(neuEinpassen); }
 /* Big Mode: größte Schrift suchen, bei der die Folie noch ganz in den Platz passt */
 const passt = (inn, H) => inn.offsetHeight <= H && ![inn, ...inn.querySelectorAll('*')].some(x => x.scrollWidth > x.clientWidth + 1);
 function passeSeite(){
@@ -1258,39 +1308,47 @@ function passeSeite(){
   let lo = 24, hi = 900;
   for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; fit.style.fontSize = m + 'px'; if (passt(inn, H)) lo = m; else hi = m; }
   fit.style.fontSize = Math.floor(lo) + 'px'; KARUSSELL.fitKey = key;
+  // ragt die Folie in den Streifen der Kopfzeile, Kopfzeile ausblenden (die Folie bekommt die volle Höhe)
+  const oben = (f.clientHeight - inn.offsetHeight) / 2;
+  document.body.classList.toggle('k-kopf-weg', oben < $('#k-kopf').offsetHeight + 2);
 }
 /* ---------- Befehle von außen: …/amoleddash/#b=<befehl> (Alexa → MacroDroid → Fully, oder Browser) ----------
-   big, uebersicht, auto, nacht, urlaub, urlaub-aus, arbeit, leonie, standard, morgen (beendet nur die Nacht), zufall, zufall-aus,
+   big, uebersicht, auto, nacht · Modi: urlaub, urlaub-aus, arbeit, leonie, standard, eigene, kalender (= wieder nach Kalender)
+   morgen (beendet nur die Nacht), zufall, zufall-aus,
    uhr / wetter / termine / zitat … (nur diese Seite, groß), weiter, zurueck, hell:50 (nur in Fully) */
 const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Übersicht', info: 'Übersicht', auto: 'Auto', nacht: 'Nacht' };
 function befehl(roh){
-  const alle = [...String(roh).toLowerCase().matchAll(/dash[\s:_-]*([a-z0-9äöüß:=-]+)/g)];   // mehrere Alexa-Meldungen in einem Text: die letzte zählt
+  // mehrere Alexa-Meldungen in einem Text: die letzte zählt; „dash urlaub aus“ = „urlaub-aus“, „dash hell 50“ = „hell:50“
+  const alle = [...String(roh).toLowerCase().matchAll(/\bdash[\s:_-]*([a-z0-9äöüß]+(?:[\s:=-]+[a-z0-9äöüß]+)*)/g)];
   if (alle.length) roh = alle[alle.length - 1][1];
+  roh = String(roh).trim().replace(/^(hell)[\s-]+(\d+)/, '$1:$2').replace(/\s+/g, '-');
   EINST.letzterBefehl = { roh: String(roh).slice(0, 40), zeit: Date.now(), ok: true };
   const [b, wert] = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
-  const frei = () => { EINST.profil = null; EINST.fest = null; EINST.profilBis = 0; };
-  const urlaub = an => { EINST.urlaub = an; if (an) EINST.urlaubAn = {}; const t = urlaubTermin(); EINST.urlaubIgnoriert = !an && t ? t.start : null; EINST.urlaubAus = an ? 0 : Date.now(); };   // urlaubAus: gilt auch, wenn der Kalender erst nach dem Befehl geladen wird
   let text = '';
   if (MODUS_NAMEN[b]) { EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
-  else if (b === 'urlaub') { urlaub(true); text = 'Modus Urlaub'; }
-  else if (b === 'urlaub-aus') { urlaub(false); text = 'Urlaub aus'; }
-  else if (modiAlle()[b] && !['urlaub', 'standard'].includes(b)) { frei(); urlaub(false); EINST.profil = b; EINST.modus = 'karussell'; text = 'Modus ' + modiAlle()[b].name; }
+  else if (b === 'urlaub-aus') {         // ohne Urlaubstermin: zurück zum Kalender; mit: dessen Modus ohne Urlaub
+    if (!kalenderBereit()) { setzeHand(null); EINST.hand = { id: OHNE_URLAUB, key: null }; }
+    else if (urlaubTermin()) setzeHand(kalenderLage(true).id || 'standard'); else setzeHand(null);
+    text = 'Urlaub aus';
+  }
+  else if (b === 'kalender') { setzeHand(null); text = 'Modus nach Kalender'; }
+  else if (modiAlle()[b]) { if (b === 'urlaub' && kalenderBereit() && aktiverModusId() !== 'urlaub') EINST.urlaubAn = {}; setzeHand(b); if (EINST.modus === 'info') EINST.modus = null; text = 'Modus ' + modiAlle()[b].name; }
   else if (b === 'morgen') {            // Guten Morgen: nur die Nacht beenden, danach gilt der heutige Modus
     if (EINST.modus === 'nacht') EINST.modus = null;
     const n = new Date(); let s = nachtStart(n); if (s <= n) s = new Date(+s + 864e5);
     EINST.nachtAus = +s; text = 'Guten Morgen';
   }
-  else if (b === 'standard') { frei(); urlaub(false); EINST.modus = null; text = 'Standard'; }
   else if (b === 'zufall' || b === 'zufall-aus') { EINST.zufall = b === 'zufall'; KARUSSELL.mix = null; text = EINST.zufall ? 'Zufällige Reihenfolge' : 'Feste Reihenfolge'; }
   else if (b === 'weiter' || b === 'zurueck') { schreibEinst(EINST); blaettern(b === 'weiter' ? 1 : -1); zeichneAlles(); return; }
   else if (b === 'hell') {
     schreibEinst(EINST);
-    const v = Math.min(100, Math.max(1, Number(wert) || 0));
+    if (!(Number(wert) > 0)) { toast('Helligkeit: Zahl fehlt (z. B. hell:50)'); return; }
+    const v = Math.min(100, Math.max(1, Number(wert)));
     if (window.fully && fully.setScreenBrightness) { fully.setScreenBrightness(Math.round(v * 2.55)); toast('✓ Helligkeit ' + v + ' %'); }
     else toast('Helligkeit geht nur in Fully');
     return;
   }
-  else if (SEITEN[b]) { frei(); EINST.fest = b; EINST.modus = 'karussell'; text = 'Nur diese Seite'; }
+  else if (SEITEN[b]) { EINST.fest = b; EINST.modus = 'karussell'; text = 'Nur diese Seite'; }
   else { EINST.letzterBefehl.ok = false; schreibEinst(EINST); toast('Unbekannter Befehl: ' + b); return; }
   schreibEinst(EINST); KARUSSELL.id = null; KARUSSELL.seit = 0;
   zeigeModus(); platziereModule(); zeichneAlles(); toast('✓ ' + text, 5000);
@@ -1489,7 +1547,7 @@ document.addEventListener('pointerdown', e => {
   if (imKarussell() && e.clientY > innerHeight * 0.2 && !e.target.closest('#bedienung')) return;   // Karussell: nur der obere Rand öffnet die Bedienung
   zeigeBedienung();
 });
-document.addEventListener('mousemove', () => zeigeBedienung());
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') zeigeBedienung(); });   // nur echte Maus (Tipps auf dem Handy erzeugen auch Mausereignisse)
 function zeigeBedienung(){
   document.body.classList.add('zeiger');
   clearTimeout(zeigerTimer);
@@ -1512,11 +1570,6 @@ function oeffnePanel(){
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eAbw').checked = EINST.abwTest;
   $('#eStrom').checked = stromAn();
-  $('#eUrlaub').checked = urlaubAktiv();
-  const ut = urlaubTermin();
-  $('#urlaubInfo').textContent = ut
-    ? `Kalendertermin „${ut.titel}“ läuft${urlaubAktiv() ? ': Urlaub ist automatisch an.' : ', von Hand ausgeschaltet.'}`
-    : `Schaltet sich selbst ein, solange ein ganztägiger Kalendertermin „${CONFIG.urlaub.kalenderWort}“ läuft.`;
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
@@ -1529,7 +1582,12 @@ function oeffnePanel(){
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   fuelleModiListen();
-  $('#eProfil').value = urlaubAktiv() ? 'urlaub' : EINST.profil && modiEntwurf[EINST.profil] ? EINST.profil : '';
+  layoutReset = false;
+  const akt = aktiverModusId(), h = EINST.hand, k = kalenderLage();   // erst prüfen (löscht abgelaufene Hand-Wahl), dann lesen
+  $('#eProfil').value = h && h.id === akt && modiEntwurf[h.id] ? h.id : '';
+  $('#modusInfo').textContent = `Jetzt: ${modiAlle()[akt].name}`
+    + (h && h.id === akt ? ` – von Hand, bis sich der Kalender ändert (Kalender: ${k.grund}).` : ` – nach Kalender (${k.grund}).`)
+    + ` „Automatisch“ folgt dem Kalender: ganztägig „Urlaub“ oder „Modus <Name>“, Tag mit „Arbeit“ = Arbeit, sonst Standard.`;
   $('#eZufall').checked = !!EINST.zufall;
   const lb = EINST.letzterBefehl;
   $('#befehlInfo').textContent = lb ? `Letzter Befehl: „${lb.roh}“ um ${hm(new Date(lb.zeit))}${lb.ok ? ' ✓' : ' (unbekannt)'}` : 'Noch kein Befehl von außen empfangen.';
@@ -1556,14 +1614,9 @@ function setzeLage(id, neu){
   if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
 }
 /* Urlaub umschalten: die Modul-Haken zeigen sofort den passenden Stand */
-$('#eProfil').addEventListener('change', e => {
-  const u = e.target.value === 'urlaub';
-  if (u !== $('#eUrlaub').checked) { $('#eUrlaub').checked = u; $('#eUrlaub').dispatchEvent(new Event('change')); }
-});
-$('#eUrlaub').addEventListener('change', e => {
-  const u = e.target.checked;
-  if (u) $('#eProfil').value = 'urlaub';
-  else if ($('#eProfil').value === 'urlaub') $('#eProfil').value = EINST.profil && modiEntwurf[EINST.profil] && EINST.profil !== 'urlaub' ? EINST.profil : '';
+const urlaubGewaehlt = () => { const v = $('#eProfil').value; return v ? v === 'urlaub' : kalenderLage().id === 'urlaub'; };
+$('#eProfil').addEventListener('change', () => {
+  const u = urlaubGewaehlt();
   zeigeModulListe(CONFIG.module.map(m => !u ? lageNormal(m).an
     : urlaubAktiv() ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
 });
@@ -1585,23 +1638,15 @@ function uebernehmen(){
     if (!gleich) neuModi[id] = teile;
   }
   EINST.modi = neuModi;
-  const pr = $('#eProfil').value;
-  if (pr !== 'urlaub' && (pr !== (EINST.profil || '') || (EINST.profil && !modiEntwurf[EINST.profil]))) {
-    EINST.profil = pr && modiEntwurf[pr] ? pr : null; EINST.fest = null; EINST.profilBis = 0; KARUSSELL.id = null;
-  }
+  const pr = $('#eProfil').value, vorher = aktiverModusId();
+  if (!pr) { if (EINST.hand) setzeHand(null); }
+  else if (!EINST.hand || EINST.hand.id !== pr || aktiverModusId() !== pr) setzeHand(pr);
   const zf = $('#eZufall').checked; if (zf !== !!EINST.zufall) { EINST.zufall = zf; KARUSSELL.mix = null; }
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
-  const u = $('#eUrlaub').checked;
-  if (u !== urlaubAktiv()) {
-    EINST.urlaub = u;
-    const t = urlaubTermin();
-    EINST.urlaubIgnoriert = !u && t ? t.start : null;   // Kalender-Urlaub von Hand abgewählt
-    EINST.urlaubAus = u ? 0 : Date.now();
-    if (u) EINST.urlaubAn = {};                          // neuer Urlaub startet mit Uhr + Wetter
-    KARUSSELL.id = null;
-  }
+  if (layoutReset) { EINST.layout = {}; if (urlaubAktiv()) EINST.urlaubAn = {}; layoutReset = false; }
+  if (urlaubAktiv() && vorher !== 'urlaub') EINST.urlaubAn = {};   // neuer Urlaub startet in der Übersicht mit Uhr + Wetter
   document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');
@@ -1617,8 +1662,9 @@ function fuelleModiListen(){
   const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
   $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;
   const vorher = $('#eProfil').value;
-  $('#eProfil').innerHTML = Object.entries(modiEntwurf).filter(([id]) => id !== 'morgen').map(([id, m]) => id === 'standard' ? `<option value="">Standard</option>` : opt(id, m)).join('');
-  $('#eProfil').value = vorher;
+  $('#eProfil').innerHTML = `<option value="">Automatisch (Kalender)</option>` + Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join('');
+  $('#eProfil').value = vorher && modiEntwurf[vorher] ? vorher : '';
+  if ($('#eProfil').value !== vorher) $('#eProfil').dispatchEvent(new Event('change'));   // gelöschter Modus: zurück auf Automatisch
   ladeModus(modiAktuell);
 }
 function ladeModus(id){
@@ -1638,7 +1684,7 @@ $('#mModus').addEventListener('change', e => { speichereModus(); ladeModus(e.tar
 $('#mNeu').addEventListener('click', () => {
   const name = $('#mName').value.trim(); if (!name) { $('#mName').focus(); return; }
   speichereModus();
-  const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell'];
+  const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell', 'kalender', 'zufall', 'zufall-aus'];
   let id = name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modus', n = 2;
   const frei = x => !modiEntwurf[x] && !reserviert.includes(x) && !SEITEN[x];
   const basis = id; while (!frei(id)) id = basis + '-' + n++;
@@ -1653,9 +1699,10 @@ $('#mReset').addEventListener('click', () => {
   const o = CONFIG.profile[modiAktuell]; if (!o) return;
   modiEntwurf[modiAktuell] = JSON.parse(JSON.stringify(o)); ladeModus(modiAktuell);
 });
+let layoutReset = false;   // „Standard-Layout“ wirkt erst beim Speichern
 $('#standardKnopf').addEventListener('click', () => {
-  EINST.layout = {}; EINST.urlaubAn = {};
-  zeigeModulListe(CONFIG.module.map(m => $('#eUrlaub').checked ? CONFIG.urlaub.module.includes(m.modul) : m.an));
+  layoutReset = true;
+  zeigeModulListe(CONFIG.module.map(m => urlaubGewaehlt() ? CONFIG.urlaub.module.includes(m.modul) : m.an));
 });
 
 /* ---------- Editor-Modus (Drag & Drop) ---------- */

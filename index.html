@@ -433,7 +433,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.22.0 · 03.12.2026',
+  version: '0.22.1 · 04.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1159,7 +1159,7 @@ const SEITEN = {
     f.push({ h: folie(`<div class="k-label">Zitat des Tages</div><div class="kza-n">${esc(autor)}</div>${quelle ? `<div class="kza-q">${esc(quelle)}</div>` : ''}`), s: 6 });
     if (CONFIG.teilen.qr) {
       const link = teilenLink(text, autor, quelle); let svg = ''; try { svg = qrSvg(link); } catch(e) { console.error('QR', e); }
-      if (svg) f.push({ h: folie(`<div class="kqr">${svg}</div>`), s: 12, qr: link });
+      if (svg) f.push({ h: folie(`<div class="kqr">${svg}</div>`), s: 5, qr: link });
     }
     return f;
   },

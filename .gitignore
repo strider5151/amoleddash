@@ -1,0 +1,16 @@
+# Geheimnisse und Persönliches: nie ins öffentliche Repo
+apps-script-mit-token.gs
+NOTIZEN-PRIVAT.md
+*.env
+.env*
+.claude/
+*.local.*
+
+# Werkzeug-Reste
+*.tmp
+*.bak
+Thumbs.db
+desktop.ini
+
+# Alt (vor Git), nur noch lokal
+veroeffentlichen.ps1

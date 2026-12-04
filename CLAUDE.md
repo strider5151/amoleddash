@@ -1,0 +1,41 @@
+# AmoledDash
+
+Dashboard für ein altes Android-Handy mit AMOLED-Display (Fully Kiosk), Prinzip MagicMirror. Läuft ohne PC.
+Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub Pages) → siehe „Regeln“.
+
+## Regeln
+- **Öffentliches Repo: nie Persönliches oder Geheimnisse eintragen** (Token, API-Schlüssel, Passwörter, E-Mail, Adressen, Namen, Kalender-IDs). Geheimnisse liegen nur auf dem Handy (Zahnrad) bzw. im Apps Script; im Code höchstens Platzhalter.
+- Lokal (nicht im Repo, nur am PC): `apps-script-mit-token.gs` (echte Werte), `NOTIZEN-PRIVAT.md` (vollständige alte Projektnotizen mit Hintergründen).
+- **Bei jeder Änderung `CONFIG.version` hochzählen** (`'x.y.z · TT.MM.JJJJ'`). Die Seite prüft alle 10 min die Online-Version und lädt nur bei Abweichung neu.
+- **Veröffentlichen = committen und pushen** (Branch `main`). GitHub Pages ist ca. 1 min später live, Fully lädt spätestens 10 min danach.
+- Anzeige wird aus ca. 2 m gelesen: **Größe und Lesbarkeit vor Informationsdichte**. OLED: schwarzer Hintergrund, Pixel-Shift.
+- Diese Datei kurz halten (aktueller Stand, keine Chronik). Chronik = Git-Log.
+
+## Dateien
+- `index.html` – die App (Vanilla JS, eine Datei, ca. 2.000 Zeilen). Nicht ganz einlesen: per Suche zu den Namen unten springen.
+- `t.html` – Teilen-Seite für Zitate (Ziel des QR-Codes: Kopieren, Teilen, WhatsApp).
+- `apps-script.gs` – Vorlage der Google-Apps-Script-Brücke (Kalender als JSON, Fahrzeit-Daten). Nach Änderungen am echten Script: Bereitstellungen verwalten → Bearbeiten → Version „Neu“.
+
+## Landkarte index.html (Reihenfolge im Script)
+- `CONFIG` – Ort, Kalender-Adresse (darf öffentlich sein, ohne Token nutzlos), Module, Karussell, Modi (`profile`), Nacht, Strom, Pixel-Shift.
+- `EINST` / `ladeEinst` / `schreibEinst` – Gerätezustand in localStorage (`opd.einst.v1`). Zahnrad-Werte gehen vor `CONFIG`.
+- Daten: `holeWetter` (Open-Meteo, ohne Schlüssel), `holeTermine` (Apps Script + Token, sonst `demoTermine`), `holeFahrt` (TomTom, Schlüssel/Start/Ziel kommen vom Apps Script oder Zahnrad), `tagesPlan`, `fahrtZeitfenster`.
+- Wetter-Icons: `wetterIcon`, `sonneSvg`, `mondSvg`/`mondphase`, `abendSvg` (goldene Stunde).
+- `MODULE` – Übersichts-Ansicht (3×3-Raster, Positionen `o|m|u`+`l|m|r`), `baueLayout`, `platziereModule`, `zeichneAlles`.
+- Modi: `modiAlle`, `kalenderLage` (Kalender bestimmt Modus: ganztägig „Urlaub“ / „Modus <Name>“ / Arbeitstag / Standard), `setzeHand` (Handwahl gilt bis Kalenderlage wechselt), `aktiverModusId`.
+- `SEITEN` – Karussell-Folien je Seite (`folie(html)` oder `{h, s, qr}`), `baueFolge`, `blaettern`, `zeichneKarussell`, `passeSeite` (größte passende Schrift per Intervallhalbierung, Größen in `em`).
+- `befehl` / `hashBefehl` – Befehle per `?b=` oder `#b=` (z. B. `big`, `nacht`, `auto`, `uebersicht`, Modus-Namen, `kalender`, `weiter`, `zufall`, `hell:50`; Präfix `dash-` erlaubt). Werden von einer Sprachassistenten-Kette über Fully Remote Admin ausgelöst; **unverschlüsselte `?b=`-Adresse** verwenden.
+- Nacht: `pruefeNacht`, `istNacht`, `nachtStart`, `nachtEnde` (Ende = Beginn Termin „Morgen Routine“, sonst `CONFIG.nacht.bis`).
+- Strom-Automatik: `stromStart`, `pruefeStrom` (Ladekabel 2 min ab = abwesend → schwarz, keine Abrufe; Fully schaltet Display aus).
+- `pruefeUpdate` – Selbst-Update über `version`.
+- Zahnrad/Editor: `oeffnePanel`, `uebernehmen`, `fuelleModiListen`, `speichereModus`, Drag & Drop (`zugEnde`, `fertigGezogen`, `fingerHoch`).
+- Texte am Ende: `ZITATE`, `MOTIVATION`, `KOMPLIMENTE`, `DANK_HINWEISE`, `POSITIV_HINWEISE` (`desTages` wählt täglich ohne Wiederholung). Zitate nur mit sicherer Zuordnung.
+
+## Bedienung am Gerät
+- Schalter Auto / Nacht / Karussell / Übersicht (oberer Rand antippen), Zahnrad daneben.
+- Karussell: Tippen Mitte/rechts = weiter, linker Rand = zurück, Wischen blättert. Standard 13 s pro Seite.
+- Einrichtungs-Link für Kalender: `…/amoleddash/#kal=<Adresse>&token=<Token>` (Fragment geht nicht an den Server, wird sofort entfernt).
+
+## Offen
+- Persönliche Werte aus `index.html` herausnehmen (Ort in `CONFIG.ort`, Modus-Name in `CONFIG.profile`) und über Zahnrad/Einrichtungs-Link setzen, ohne die Befehlskette zu brechen.
+- Layouts feinjustieren. Später optional Home Assistant als Datenquelle.

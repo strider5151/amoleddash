@@ -1,6 +1,6 @@
 /**
  * AmoledDash – Kalender-Brücke (Google Apps Script)
- * v0.1.0 · 2026-11-30
+ * v0.2.0 · 2026-12-04 (gemeinsamer Modus für alle Geräte)
  *
  * Liefert die nächsten Termine aus deinem Google Kalender als JSON und
  * berechnet für Termine mit Ort die Fahrzeit (Google Maps, ohne API-Key).
@@ -17,6 +17,10 @@
  * Hinweis: „Zugriff: Jeder“ heißt, wer Adresse UND Token kennt, kann deine
  * Termine der nächsten Stunden lesen. Token also nicht weitergeben.
  * Nach Code-Änderungen: „Bereitstellungen verwalten“ → Bearbeiten → Version „Neu“.
+ *
+ * Gemeinsamer Modus: Ein Gerät, das per Befehl oder Zahnrad den Modus wechselt, schickt
+ * ?hand=<JSON> mit. Der Stand liegt in den Script-Eigenschaften und wird bei jedem
+ * Abruf als „hand“ mitgeliefert, so schalten alle Geräte mit.
  */
 
 const EINST = {
@@ -34,13 +38,39 @@ const EINST = {
 };
 
 function doGet(e) {
-  if (((e && e.parameter && e.parameter.token) || '') !== EINST.TOKEN) return json_({ fehler: 'Token falsch' });
+  const p = (e && e.parameter) || {};
+  if ((p.token || '') !== EINST.TOKEN) return json_({ fehler: 'Token falsch' });
+  if (p.hand) return json_(setzeHand_(p.hand));
   const cache = CacheService.getScriptCache();
-  const c = cache.get('daten');
-  if (c) return text_(c);
-  const s = JSON.stringify(sammle_());
-  cache.put('daten', s, EINST.CACHE_MIN * 60);
-  return text_(s);
+  let s = cache.get('daten');
+  if (!s) { s = JSON.stringify(sammle_()); cache.put('daten', s, EINST.CACHE_MIN * 60); }
+  const d = JSON.parse(s);
+  d.hand = leseHand_();                         // nie aus dem Zwischenspeicher: immer der aktuelle Modus
+  return json_(d);
+}
+
+/* Gemeinsamer Modus: { hand: {id, key, seit, weiter} | null, t: Zeitpunkt der Änderung } */
+function leseHand_() {
+  const v = PropertiesService.getScriptProperties().getProperty('hand');
+  try { return v ? JSON.parse(v) : null; } catch (err) { return null; }
+}
+function setzeHand_(roh) {
+  let neu;
+  try { neu = JSON.parse(roh); } catch (err) { return { fehler: 'hand ungültig' }; }
+  if (!neu || typeof neu.t !== 'number') return { fehler: 'hand ungültig' };
+  const h = neu.hand && typeof neu.hand.id === 'string' ? {
+    id: String(neu.hand.id).slice(0, 40),
+    key: typeof neu.hand.key === 'string' ? neu.hand.key.slice(0, 120) : null,
+    seit: typeof neu.hand.seit === 'number' ? neu.hand.seit : neu.t,
+    weiter: !!neu.hand.weiter,
+  } : null;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const alt = leseHand_();
+    if (!alt || neu.t > alt.t) PropertiesService.getScriptProperties().setProperty('hand', JSON.stringify({ hand: h, t: neu.t }));
+    return { ok: true, hand: leseHand_() };
+  } finally { lock.releaseLock(); }
 }
 
 function sammle_() {

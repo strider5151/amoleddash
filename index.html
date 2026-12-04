@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<!-- AmoledDash · v0.22.0 · 2026-12-03 -->
+<!-- AmoledDash · v0.23.0 · 2026-12-04 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -357,7 +357,8 @@ body.editor #bedienung{display:none}
     <p class="hinweis" id="modusInfo"></p>
     <p class="hinweis" id="befehlInfo"></p>
 
-    <h3>Module</h3>
+    <h3 id="modulTitel">Module</h3>
+    <p class="hinweis" id="modulHinweis"></p>
     <div id="modulListe"></div>
     <div class="knoepfe">
       <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
@@ -434,7 +435,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.22.2 · 04.12.2026',
+  version: '0.23.0 · 04.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -516,7 +517,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, zuletztModus:null, fest:null, nachtAus:0, zufall:false, letzterBefehl:null }, ladeEinst());
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
 
@@ -649,7 +650,9 @@ function wetterIcon(code, tag, opt = {}){
    ===================================================================== */
 const DATEN = { wetter: null, termine: null, fahrt: null, demo: false, fehler: {} };
 
+let wetterNeu = null, termineNeu = null, termineNr = 0;
 async function holeWetter(){
+  clearTimeout(wetterNeu);
   if (istAbwesend()) return;
   const o = CONFIG.ort;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${o.lat}&longitude=${o.lon}`
@@ -664,7 +667,7 @@ async function holeWetter(){
     delete DATEN.fehler.wetter;
   } catch(e) {
     DATEN.fehler.wetter = 'Wetter: ' + e.message;
-    setTimeout(holeWetter, 60000);          // z. B. WLAN nach Neustart noch nicht da
+    wetterNeu = setTimeout(holeWetter, 60000);          // z. B. WLAN nach Neustart noch nicht da
   }
   zeichneAlles();
 }
@@ -683,19 +686,22 @@ function demoTermine(){
 }
 
 async function holeTermine(){
+  clearTimeout(termineNeu);
   if (istAbwesend()) return;
-  const url = kalUrl();
-  if (!url || !kalToken()) { DATEN.termine = demoTermine(); DATEN.demo = true; zeichneAlles(); return; }
+  const url = kalUrl(), nr = ++termineNr;
+  if (!url || !kalToken()) { DATEN.termine = demoTermine(); DATEN.demo = true; delete DATEN.fehler.kalender; zeichneAlles(); return; }
   try {
     const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(kalToken()), { cache: 'no-store' });
     const j = await r.json();
+    if (nr !== termineNr) return;                 // inzwischen lief ein neuerer Abruf
     if (j.fehler) throw new Error(j.fehler);
     DATEN.termine = j.termine || []; DATEN.demo = false;
     if (j.fahrt && JSON.stringify(j.fahrt) !== JSON.stringify(fernFahrt)) { fernFahrt = j.fahrt; holeFahrt(); }
     delete DATEN.fehler.kalender;
   } catch(e) {
+    if (nr !== termineNr) return;
     DATEN.fehler.kalender = 'Kalender: ' + e.message;
-    setTimeout(holeTermine, 60000);
+    termineNeu = setTimeout(holeTermine, 60000);
   }
   zeichneAlles();
 }
@@ -729,12 +735,13 @@ function tagesPlan(tag, opt){
     const gesucht = (titel || []).map(s => s.toLowerCase());
     const t = (DATEN.termine || []).find(x => !x.ganztag && gesucht.includes(String(x.titel).toLowerCase())
       && gleicherTag(new Date(x.start), tag));
-    if (t) plan[name] = t.start;
-    if (t && name === 'arbeit') plan.arbeitEnde = t.ende;
+    if (t) { plan[name] = t.start; plan[name + 'Ende'] = t.ende; }
   }
-  // Gemerkt wird nur Vergangenes (beendete Termine liefert der Kalender nicht mehr); Zukünftiges gilt nur, solange es im Kalender steht
-  const alt = planMemo[key] || {}, echt = kalenderBereit() && !DATEN.demo, jetzt = Date.now();
-  const neu = Object.assign({}, echt ? Object.fromEntries(Object.entries(alt).filter(([, v]) => new Date(v) <= jetzt)) : alt, plan);
+  // Gemerkt wird nur Beendetes (beendete Termine liefert der Kalender nicht mehr). Was noch läuft oder kommt, gilt nur, solange es im Kalender steht.
+  const alt = planMemo[key] || {}, echt = kalenderBereit() && !DATEN.demo, jetzt = Date.now(), behalte = {};
+  if (echt) for (const n of ['routine', 'fahren', 'arbeit'])
+    if (alt[n] && new Date(alt[n + 'Ende'] || alt[n]) <= jetzt) { behalte[n] = alt[n]; if (alt[n + 'Ende']) behalte[n + 'Ende'] = alt[n + 'Ende']; }
+  const neu = Object.assign({}, echt ? behalte : alt, plan);
   if (!DATEN.demo && JSON.stringify(neu) !== JSON.stringify(alt)) {
     planMemo[key] = neu;
     for (const k of Object.keys(planMemo)) if (Date.now() - new Date(k) > 3 * 864e5) delete planMemo[k];
@@ -744,6 +751,11 @@ function tagesPlan(tag, opt){
   return { routine: als(neu.routine), fahren: als(neu.fahren), arbeit: als(neu.arbeit), arbeitEnde: als(neu.arbeitEnde) };
 }
 /* Fahrzeit und Losfahren nur von „Morgen Routine“ bis Beginn von „Arbeit“ – danach bis zur nächsten Routine kein Thema */
+let fensterWar = null;
+function pruefeFahrtFenster(){
+  const f = fahrtZeitfenster(), neu = f && fensterWar === false;
+  fensterWar = f; if (neu) holeFahrt();
+}
 function fahrtZeitfenster(){
   const opt = modulDef('abfahrt').optionen, n = new Date(), p = tagesPlan(n, opt);
   const beginn = p.routine || (p.fahren && new Date(p.fahren - 90 * 60000)) || (p.arbeit && new Date(p.arbeit - 3 * 3600e3));
@@ -956,6 +968,7 @@ function platziereModule(){
 function zeichneAlles(){
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
   pruefeUrlaub();
+  pruefeFahrtFenster();
   for (const x of instanzen) {
     let html;
     try { html = MODULE[x.def.modul].render(x.def.optionen || {}); }
@@ -1017,7 +1030,8 @@ function kalenderLageNeu(ohneUrlaub){
   return { id: null, key: 'frei', grund: 'kein Urlaub, kein Arbeitstag' };
 }
 function setzeHand(id){
-  EINST.hand = id ? { id, key: kalenderBereit() ? kalenderLage().key : null } : null;   // key null = wird beim ersten Kalenderabruf gesetzt
+  // key null = wird beim ersten echten Kalenderabruf gesetzt (Demo-Termine zählen nicht)
+  EINST.hand = id ? { id, key: kalenderBereit() && !DATEN.demo ? kalenderLage().key : null, seit: Date.now() } : null;
   EINST.fest = null; KARUSSELL.id = null;
 }
 const OHNE_URLAUB = '@ohne-urlaub';   // „Urlaub aus“ kam vor dem Kalender: wird beim ersten Abruf aufgelöst
@@ -1034,7 +1048,11 @@ function aktiverModusId(){
     return aktiverModusId();
   }
   if (h && alle[h.id]) {
-    if (h.key === null) { h.key = k.key; schreibEinst(EINST); }   // Befehl kam vor dem Kalender
+    if (h.key === null) { if (DATEN.demo) return merkeModus(h.id); h.key = k.key; schreibEinst(EINST); }   // Befehl kam vor dem Kalender
+    if (h.key !== k.key && h.seit && !h.weiter && new Date(h.seit).getHours() >= 18
+        && gleicherTag(morgenDerNacht(new Date(h.seit)), new Date())) {   // abends gegeben: gilt auch noch für den nächsten Tag
+      h.key = k.key; h.weiter = true; schreibEinst(EINST);
+    }
     if (h.key === k.key) return merkeModus(h.id);
   }
   if (h) { EINST.hand = null; schreibEinst(EINST); }               // Kalenderlage hat sich geändert: Hand-Wahl ist abgelaufen
@@ -1110,7 +1128,7 @@ const SEITEN = {
       std += `<div class="wh-s"><small>${h.time[i].slice(11, 13)} Uhr</small>${wetterIcon(h.weather_code[i], h.is_day[i], { zeit: new Date(h.time[i]) })}<b>${Math.round(h.temperature_2m[i])}°</b><em>${r >= 20 ? r + ' %' : ''}</em></div>`;
     }
     if (std) f.push(folie(`<div class="wh">${std}</div>`));
-    const m = di + 1;
+    const m = n.getHours() < 12 ? di : di + 1;       // nach Mitternacht ist „morgen“ der Tag, in den man aufwacht
     if (d.time[m] && istAbend()) f.push(folie(`<div class="k-label">Morgen</div><div class="wm">${d.weather_code ? wetterIcon(d.weather_code[m], 1) : ''}
       <b class="w-max">${Math.round(d.temperature_2m_max[m])}°</b><span class="w-min">${Math.round(d.temperature_2m_min[m])}°</span></div>`));
     return f;
@@ -1241,6 +1259,7 @@ function seiteFolien(id){
 }
 function baueFolge(){
   const f = [];
+  if (EINST.fest && EINST.festTag !== new Date().toDateString()) { EINST.fest = null; schreibEinst(EINST); }
   if (EINST.fest && SEITEN[EINST.fest]) f.push(...seiteFolien(EINST.fest));          // „Alexa, Uhr groß“: nur diese Seite
   else {
     const pd = profilDef();
@@ -1249,6 +1268,25 @@ function baueFolge(){
     for (const id of ids) if (pd.seiten.includes(id) && seiteAn(id)) f.push(...seiteFolien(id));
   }
   return f.length ? f : seiteFolien('uhr');
+}
+/* nächste Folie in der alten Reihenfolge, die es in der neuen noch gibt (Index in folge oder -1) */
+function naechsteVorhandene(alt, folge, key, dir = 1){
+  const keys = folge.map(f => f.id + '|' + f.i), a = alt.indexOf(key), n = alt.length;
+  if (a >= 0) for (let s = 1; s < n; s++) { const j = keys.indexOf(alt[((a + dir * s) % n + n) % n]); if (j >= 0) return j; }
+  return -1;
+}
+const POS_SPEICHER = 'opd.pos.v1';
+function merkePos(folge){
+  try { localStorage.setItem(POS_SPEICHER, JSON.stringify({ id: KARUSSELL.id, i: KARUSSELL.i, mix: KARUSSELL.mix, folge: folge.map(f => f.id + '|' + f.i), t: Date.now() })); } catch(e) {}
+}
+/* Nach dem Neuladen (Befehl per ?b=, Update) an der alten Stelle weitermachen, sobald die Daten da sind */
+function ladePos(){
+  try {
+    const p = JSON.parse(localStorage.getItem(POS_SPEICHER));
+    if (!p || !p.id || Date.now() - p.t > 15 * 60000) return;
+    if (EINST.zufall && Array.isArray(p.mix)) KARUSSELL.mix = p.mix;
+    KARUSSELL.ziel = { id: p.id, i: p.i, alt: p.folge || [], schritt: 0, bis: Date.now() + 10000 };
+  } catch(e) {}
 }
 const aktuelleFolie = () => KARUSSELL.folge.find(f => f.id === KARUSSELL.id && f.i === KARUSSELL.i) || null;
 function blaettern(schritt){
@@ -1263,10 +1301,24 @@ function zeichneKarussell(){
   document.body.classList.toggle('karussell', an);
   if (an !== vorher) pixelShift();
   if (!an) return;
+  const alt = KARUSSELL.folge.map(f => f.id + '|' + f.i);
   let folge = KARUSSELL.folge = baueFolge();
+  const z = KARUSSELL.ziel;
+  if (z) {                                               // gemerkte Stelle vor dem Neuladen
+    const j = folge.findIndex(f => f.id === z.id && f.i === z.i);
+    if (j >= 0 || Date.now() > z.bis) {
+      KARUSSELL.ziel = null;
+      const w = j >= 0 ? j : naechsteVorhandene(z.alt, folge, z.id + '|' + z.i, 1), f = folge[Math.max(0, w)];
+      KARUSSELL.id = f.id; KARUSSELL.i = f.i; KARUSSELL.seit = Date.now();
+      const rest = j < 0 && z.schritt > 0 ? z.schritt - 1 : z.schritt;
+      for (let s = 0; s < Math.abs(rest); s++) blaettern(Math.sign(rest));
+      folge = KARUSSELL.folge;
+    }
+  }
   let k = folge.findIndex(f => f.id === KARUSSELL.id && f.i === KARUSSELL.i);
-  if (k < 0) {                                           // aktuelle Folie gibt es nicht mehr
-    k = Math.max(0, folge.findIndex(f => f.id === KARUSSELL.id));
+  if (k < 0) {                                           // aktuelle Folie gibt es nicht mehr: mit der nächsten weitermachen
+    const w = naechsteVorhandene(alt, folge, KARUSSELL.id + '|' + KARUSSELL.i, 1);
+    k = w >= 0 ? w : Math.max(0, folge.findIndex(f => f.id === KARUSSELL.id));
     KARUSSELL.id = folge[k].id; KARUSSELL.i = folge[k].i; KARUSSELL.seit = Date.now();
   } else if (Date.now() - KARUSSELL.seit >= dauer(folge[k]) * 1000 - 200) {
     if (k + 1 >= folge.length && neueRunde()) { folge = KARUSSELL.folge; k = 0; } else k = (k + 1) % folge.length;
@@ -1285,6 +1337,7 @@ function zeichneKarussell(){
   if (el.dataset.key !== key || cur.h !== KARUSSELL.html) {
     const neu = el.dataset.key !== key, gleicheSeite = neu && el.dataset.key && el.dataset.key.split('|')[0] === cur.id;
     KARUSSELL.html = cur.h; el.dataset.key = key; el.innerHTML = cur.h;
+    if (neu) merkePos(folge);
     if (neu && el.firstChild.animate) {                      // weich einblenden: Termine von unten, Folien einer Seite von rechts, neue Seite leicht von unten
       const von = gleicheSeite ? (RICHTUNG[cur.id] === 'hoch' ? 'translateY(45%)' : 'translateX(14%)') : 'translateY(5%)';
       el.firstChild.animate([{ opacity: 0, transform: von }, { opacity: 1, transform: 'none' }], { duration: gleicheSeite ? 650 : 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
@@ -1318,29 +1371,49 @@ function passeSeite(){
    morgen (beendet nur die Nacht), zufall, zufall-aus,
    uhr / wetter / termine / zitat … (nur diese Seite, groß), weiter, zurueck, hell:50 (nur in Fully) */
 const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Übersicht', info: 'Übersicht', auto: 'Auto', nacht: 'Nacht' };
+/* „Gäste“ → „gaeste“: so heißen Modus-Kennungen und Befehle */
+const slug = s => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/* Modus aus einem Befehl: Kennung, „modus-<name>“ oder der Name selbst (auch mit Umlauten) */
+function modusAusBefehl(b){
+  const alle = modiAlle(), x = b.replace(/^modus-/, '');
+  if (alle[x]) return x;
+  return Object.keys(alle).find(id => slug(alle[id].name) === x) || null;
+}
 function befehl(roh){
   // mehrere Alexa-Meldungen in einem Text: die letzte zählt; „dash urlaub aus“ = „urlaub-aus“, „dash hell 50“ = „hell:50“
-  const alle = [...String(roh).toLowerCase().matchAll(/\bdash[\s:_-]*([a-z0-9äöüß]+(?:[\s:=-]+[a-z0-9äöüß]+)*)/g)];
+  const alle = [...String(roh).toLowerCase().replace(/\+/g, ' ').matchAll(/\bdash[\s:_-]*([a-z0-9äöüß]+(?:[\s:=-]+[a-z0-9äöüß]+)*)/g)];
   if (alle.length) roh = alle[alle.length - 1][1];
   roh = String(roh).trim().replace(/^(hell)[\s-]+(\d+)/, '$1:$2').replace(/\s+/g, '-');
   EINST.letzterBefehl = { roh: String(roh).slice(0, 40), zeit: Date.now(), ok: true };
-  const [b, wert] = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
-  let text = '';
+  const teile = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
+  const b = slug(teile[0] || ''), wert = teile[1];                // „übersicht“ = „uebersicht“, „zurück“ = „zurueck“
+  const nachtWeg = () => { if (EINST.modus === 'info' || EINST.modus === 'nacht') EINST.modus = null; };   // Modus-Befehl beendet Nacht/Übersicht von Hand
+  let text = '', mid;
   if (MODUS_NAMEN[b]) { EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
   else if (b === 'urlaub-aus') {         // ohne Urlaubstermin: zurück zum Kalender; mit: dessen Modus ohne Urlaub
+    nachtWeg();
     if (!kalenderBereit()) { setzeHand(null); EINST.hand = { id: OHNE_URLAUB, key: null }; }
     else if (urlaubTermin()) setzeHand(kalenderLage(true).id || 'standard'); else setzeHand(null);
     text = 'Urlaub aus';
   }
-  else if (b === 'kalender') { setzeHand(null); text = 'Modus nach Kalender'; }
-  else if (modiAlle()[b]) { if (b === 'urlaub' && kalenderBereit() && aktiverModusId() !== 'urlaub') EINST.urlaubAn = {}; setzeHand(b); if (EINST.modus === 'info') EINST.modus = null; text = 'Modus ' + modiAlle()[b].name; }
+  else if (b === 'kalender') { nachtWeg(); setzeHand(null); text = 'Modus nach Kalender'; }
+  else if ((mid = modusAusBefehl(b))) {
+    if (mid === 'urlaub' && aktiverModusId() !== 'urlaub') EINST.urlaubAn = {};   // neuer Urlaub: Übersicht wieder mit Uhr + Wetter
+    setzeHand(mid); nachtWeg(); text = 'Modus ' + modiAlle()[mid].name;
+  }
   else if (b === 'morgen') {            // Guten Morgen: nur die Nacht beenden, danach gilt der heutige Modus
     if (EINST.modus === 'nacht') EINST.modus = null;
-    const n = new Date(); let s = nachtStart(n); if (s <= n) s = new Date(+s + 864e5);
+    const n = new Date(), s = nachtStart(n); if (s <= n) s.setDate(s.getDate() + 1);   // Kalendertag, nicht 24 h (Zeitumstellung)
     EINST.nachtAus = +s; text = 'Guten Morgen';
   }
-  else if (b === 'zufall' || b === 'zufall-aus') { EINST.zufall = b === 'zufall'; KARUSSELL.mix = null; text = EINST.zufall ? 'Zufällige Reihenfolge' : 'Feste Reihenfolge'; }
-  else if (b === 'weiter' || b === 'zurueck') { schreibEinst(EINST); blaettern(b === 'weiter' ? 1 : -1); zeichneAlles(); return; }
+  else if (b === 'zufall' || b === 'zufall-aus') { EINST.fest = null; EINST.zufall = b === 'zufall'; KARUSSELL.mix = null; text = EINST.zufall ? 'Zufällige Reihenfolge' : 'Feste Reihenfolge'; }
+  else if (b === 'weiter' || b === 'zurueck') {
+    schreibEinst(EINST); const s = b === 'weiter' ? 1 : -1;
+    if (KARUSSELL.ziel) KARUSSELL.ziel.schritt += s;       // nach dem Neuladen: ab der alten Stelle blättern
+    else { blaettern(s); zeichneAlles(); }
+    return;
+  }
   else if (b === 'hell') {
     schreibEinst(EINST);
     if (!(Number(wert) > 0)) { toast('Helligkeit: Zahl fehlt (z. B. hell:50)'); return; }
@@ -1349,23 +1422,25 @@ function befehl(roh){
     else toast('Helligkeit geht nur in Fully');
     return;
   }
-  else if (SEITEN[b]) { EINST.fest = b; EINST.modus = 'karussell'; text = 'Nur diese Seite'; }
+  else if (SEITEN[b]) { EINST.fest = b; EINST.festTag = new Date().toDateString(); EINST.modus = 'karussell'; text = 'Nur diese Seite (bis heute Nacht)'; }
   else { EINST.letzterBefehl.ok = false; schreibEinst(EINST); toast('Unbekannter Befehl: ' + b); return; }
-  schreibEinst(EINST); KARUSSELL.id = null; KARUSSELL.seit = 0;
+  schreibEinst(EINST); KARUSSELL.id = null; KARUSSELL.seit = 0; KARUSSELL.ziel = null;
   zeigeModus(); platziereModule(); zeichneAlles(); toast('✓ ' + text, 5000);
 }
 function hashBefehl(){
   const m = location.hash.match(/[#&]b=([^&]+)/) || location.search.match(/[?&]b=([^&]+)/);   // #b=… oder ?b=… (falls das # unterwegs verloren geht)
   if (!m) return;
   history.replaceState(null, '', location.pathname);
-  befehl(decodeURIComponent(m[1]));
+  let s = m[1].replace(/\+/g, ' ');                  // Leerzeichen kommen in Adressen auch als „+“
+  try { s = decodeURIComponent(s); } catch(e) {}      // kaputte %-Kodierung: Rohtext nehmen
+  try { befehl(s); } catch(e) { console.error(e); toast('Befehl fehlerhaft: ' + s.slice(0, 30)); }
 }
 window.addEventListener('hashchange', hashBefehl);
 
 /* Antippen: Mitte und rechts = weiter, linker Rand = zurück (wie bei Status-Meldungen), oberer Rand = Bedienung.
    Auf der QR-Folie kopiert ein Tipp in die Mitte den Link. Wischen blättert ebenfalls. */
 let tippStart = null;
-document.addEventListener('pointerdown', e => { tippStart = imKarussell() && !e.target.closest('#bedienung,#panel') ? { x: e.clientX, y: e.clientY } : null; });
+document.addEventListener('pointerdown', e => { tippStart = imKarussell() && !document.body.classList.contains('abwesend') && !e.target.closest('#bedienung,#panel') ? { x: e.clientX, y: e.clientY } : null; });
 document.addEventListener('pointerup', async e => {
   if (!tippStart) return;
   const dx = e.clientX - tippStart.x, dy = e.clientY - tippStart.y, y0 = tippStart.y; tippStart = null;
@@ -1523,13 +1598,20 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* Automatisches Update: neue Version online? → selbst neu laden (am Cache vorbei) */
 const eigeneVersion = CONFIG.version.split(' ')[0];
+let updateWartet = null;
 async function pruefeUpdate(){
   if (location.protocol !== 'https:') return;
+  if (updateWartet) return ladeWennWartet();
   try {
     const r = await fetch(location.pathname + '?pruefen=' + Date.now(), { cache: 'no-store' });
     const m = (await r.text()).match(/version: '(\d+\.\d+\.\d+)/);
-    if (m && m[1] !== eigeneVersion) location.replace(location.pathname + '?v=' + m[1]);
+    if (m && m[1] !== eigeneVersion) { updateWartet = m[1]; ladeWennWartet(); }
   } catch(e) {}
+}
+/* Zahnrad offen oder Layout-Editor aktiv: erst danach neu laden, sonst gehen Eingaben verloren */
+function ladeWennWartet(){
+  if (!updateWartet || $('#panel').classList.contains('offen') || imEditor()) return;
+  location.replace(location.pathname + '?v=' + updateWartet);
 }
 
 function vollbild(){
@@ -1559,7 +1641,7 @@ function zeigeModus(){
 }
 $('#modus').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  EINST.modus = b.dataset.modus; schreibEinst(EINST);
+  EINST.modus = b.dataset.modus; EINST.fest = null; KARUSSELL.id = null; schreibEinst(EINST);
   zeigeModus(); zeichneAlles(); zeigeBedienung();
 });
 
@@ -1572,7 +1654,6 @@ function oeffnePanel(){
   $('#eAbw').checked = EINST.abwTest;
   $('#eQr').checked = EINST.qr ?? CONFIG.teilen.qr;
   $('#eStrom').checked = stromAn();
-  zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
     : (STROM.laedt ? 'Lädt' : 'Akku') + (STROM.akku !== null ? ` · ${Math.round(STROM.akku * 100)} %` : '');
   $('#stromInfo').textContent = `Ladekabel ab → nach ${CONFIG.strom.schwarzNachMin} Min schwarz, Kabel dran → sofort wieder an. Antippen zeigt ${CONFIG.strom.spickenSek} s lang an. Jetzt: ${s}`;
@@ -1583,12 +1664,17 @@ function oeffnePanel(){
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
+  $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
   fuelleModiListen();
   layoutReset = false;
   const akt = aktiverModusId(), h = EINST.hand, k = kalenderLage();   // erst prüfen (löscht abgelaufene Hand-Wahl), dann lesen
   $('#eProfil').value = h && h.id === akt && modiEntwurf[h.id] ? h.id : '';
+  profilBeiOeffnen = $('#eProfil').value;
+  listeUrlaub = urlaubAktiv(); zeigeModulTitel();
+  zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   $('#modusInfo').textContent = `Jetzt: ${modiAlle()[akt].name}`
     + (h && h.id === akt ? ` – von Hand, bis sich der Kalender ändert (Kalender: ${k.grund}).` : ` – nach Kalender (${k.grund}).`)
+    + (EINST.fest ? ` Karussell zeigt nur die Seite „${SEITEN_NAMEN[EINST.fest] || EINST.fest}“ (per Befehl, bis heute Nacht). Schalter „Karussell“ oder Speichern hebt das auf.` : '')
     + ` „Automatisch“ folgt dem Kalender: ganztägig „Urlaub“ oder „Modus <Name>“, Tag mit „Arbeit“ = Arbeit, sonst Standard.`;
   $('#eZufall').checked = !!EINST.zufall;
   const lb = EINST.letzterBefehl;
@@ -1596,15 +1682,23 @@ function oeffnePanel(){
   $('#panel').classList.add('offen');
 }
 $('#zahnrad').addEventListener('click', oeffnePanel);
-$('#schliessen').addEventListener('click', () => $('#panel').classList.remove('offen'));
+$('#schliessen').addEventListener('click', () => { $('#panel').classList.remove('offen'); ladeWennWartet(); });
 function zeigeModulListe(an){
   $('#modulListe').innerHTML = CONFIG.module.map((m, i) =>
     `<div class="p-zeile"><span>${esc(m.name)}</span><input type="checkbox" data-mod="${m.modul}" aria-label="${esc(m.name)}" ${an[i] ? 'checked' : ''}></div>`).join('');
 }
+/* Welche Liste zeigt das Zahnrad gerade (Urlaub = eigene Liste nur für die Übersicht)? Danach wird auch gespeichert. */
+let listeUrlaub = false, profilBeiOeffnen = '';
+function zeigeModulTitel(){
+  $('#modulTitel').textContent = listeUrlaub ? 'Module in der Übersicht (Urlaub)' : 'Module';
+  $('#modulHinweis').textContent = listeUrlaub
+    ? 'Im Urlaub gilt hier eine eigene Liste nur für die Übersicht. Welche Seiten das Karussell zeigt, stellst du unter „Modi verwalten“ ein.'
+    : 'Ein/Aus gilt für die Übersicht und für die Seiten im Karussell.';
+}
 /* merkt nur, was vom Standard abweicht – so greifen spätere Änderungen am Standard-Layout */
-function setzeLage(id, neu){
+function setzeLage(id, neu, urlaub = urlaubAktiv()){
   const m = CONFIG.module.find(x => x.modul === id);
-  if (urlaubAktiv() && 'an' in neu) {
+  if (urlaub && 'an' in neu) {
     if (neu.an === CONFIG.urlaub.module.includes(id)) delete EINST.urlaubAn[id]; else EINST.urlaubAn[id] = neu.an;
     neu = Object.assign({}, neu); delete neu.an;
   }
@@ -1616,14 +1710,21 @@ function setzeLage(id, neu){
   if (Object.keys(ab).length) EINST.layout[id] = ab; else delete EINST.layout[id];
 }
 /* Urlaub umschalten: die Modul-Haken zeigen sofort den passenden Stand */
-const urlaubGewaehlt = () => { const v = $('#eProfil').value; return v ? v === 'urlaub' : kalenderLage().id === 'urlaub'; };
+const urlaubGewaehlt = () => { const v = $('#eProfil').value;
+  return v ? v === 'urlaub' : kalenderBereit() ? kalenderLage().id === 'urlaub' : EINST.zuletztModus === 'urlaub'; };
 $('#eProfil').addEventListener('change', () => {
-  const u = urlaubGewaehlt();
-  zeigeModulListe(CONFIG.module.map(m => !u ? lageNormal(m).an
-    : urlaubAktiv() ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
+  const u = urlaubGewaehlt(); if (u === listeUrlaub) return;     // gleiche Liste: Haken des Nutzers behalten
+  listeUrlaub = u; zeigeModulTitel();
+  zeigeModulListe(CONFIG.module.map(m => layoutReset ? (u ? CONFIG.urlaub.module.includes(m.modul) : m.an)
+    : !u ? lageNormal(m).an : urlaubAktiv() ? imUrlaubAn(m) : CONFIG.urlaub.module.includes(m.modul)));
 });
 function uebernehmen(){
+  const quelle = [EINST.url, EINST.token].join('|');
   EINST.url = $('#eUrl').value.trim(); EINST.token = $('#eToken').value.trim();
+  if (quelle !== [EINST.url, EINST.token].join('|')) {     // neuer Kalender: Termine neu laden, Hand-Wahl an die neue Lage binden
+    DATEN.termine = null; DATEN.demo = false; delete DATEN.fehler.kalender;
+    if (EINST.hand && EINST.hand.id !== OHNE_URLAUB) EINST.hand.key = null;
+  }
   const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
@@ -1641,20 +1742,20 @@ function uebernehmen(){
   }
   EINST.modi = neuModi;
   const pr = $('#eProfil').value, vorher = aktiverModusId();
-  if (!pr) { if (EINST.hand) setzeHand(null); }
-  else if (!EINST.hand || EINST.hand.id !== pr || aktiverModusId() !== pr) setzeHand(pr);
+  if (pr !== profilBeiOeffnen) setzeHand(pr || null);       // nur, wenn die Auswahl wirklich geändert wurde (sonst bleibt z. B. ein Alexa-Befehl)
+  EINST.fest = null; KARUSSELL.id = null;
   const zf = $('#eZufall').checked; if (zf !== !!EINST.zufall) { EINST.zufall = zf; KARUSSELL.mix = null; }
   EINST.abwTest = $('#eAbw').checked; STROM.spickenBis = 0;
   const st = $('#eStrom').checked;
   EINST.strom = st === CONFIG.strom.an ? null : st;
-  if (layoutReset) { EINST.layout = {}; if (urlaubAktiv()) EINST.urlaubAn = {}; layoutReset = false; }
+  if (layoutReset) { EINST.layout = {}; if (listeUrlaub) EINST.urlaubAn = {}; layoutReset = false; }
   if (urlaubAktiv() && vorher !== 'urlaub') EINST.urlaubAn = {};   // neuer Urlaub startet in der Übersicht mit Uhr + Wetter
-  document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }));
+  document.querySelectorAll('#modulListe input').forEach(c => setzeLage(c.dataset.mod, { an: c.checked }, listeUrlaub));
   schreibEinst(EINST);
   $('#panel').classList.remove('offen');
   platziereModule(); pixelShift(); holeTermine(); holeFahrt(); zeichneAlles();
 }
-$('#speichern').addEventListener('click', uebernehmen);
+$('#speichern').addEventListener('click', () => { uebernehmen(); ladeWennWartet(); });
 
 /* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
 let modiEntwurf = {}, modiAktuell = 'standard';
@@ -1687,7 +1788,7 @@ $('#mNeu').addEventListener('click', () => {
   const name = $('#mName').value.trim(); if (!name) { $('#mName').focus(); return; }
   speichereModus();
   const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell', 'kalender', 'zufall', 'zufall-aus'];
-  let id = name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'modus', n = 2;
+  let id = slug(name) || 'modus', n = 2;
   const frei = x => !modiEntwurf[x] && !reserviert.includes(x) && !SEITEN[x];
   const basis = id; while (!frei(id)) id = basis + '-' + n++;
   modiEntwurf[id] = { name, seiten: ['uhr', 'wetter'], datum: true, eigen: true };
@@ -1704,7 +1805,7 @@ $('#mReset').addEventListener('click', () => {
 let layoutReset = false;   // „Standard-Layout“ wirkt erst beim Speichern
 $('#standardKnopf').addEventListener('click', () => {
   layoutReset = true;
-  zeigeModulListe(CONFIG.module.map(m => urlaubGewaehlt() ? CONFIG.urlaub.module.includes(m.modul) : m.an));
+  zeigeModulListe(CONFIG.module.map(m => listeUrlaub ? CONFIG.urlaub.module.includes(m.modul) : m.an));
 });
 
 /* ---------- Editor-Modus (Drag & Drop) ---------- */
@@ -1715,7 +1816,7 @@ $('#editorKnopf').addEventListener('click', () => {
   pixelShift(); zeichneAlles();
 });
 $('#editorFertig').addEventListener('click', () => {
-  finger.clear(); zugEnde(); document.body.classList.remove('editor'); zeichneAlles(); pixelShift(); holeFahrt();
+  finger.clear(); zugEnde(); document.body.classList.remove('editor'); zeichneAlles(); pixelShift(); holeFahrt(); ladeWennWartet();
 });
 $('#editorStandard').addEventListener('click', () => {
   EINST.layout = {}; EINST.urlaubAn = {}; schreibEinst(EINST); platziereModule(); zeichneAlles();
@@ -1981,8 +2082,8 @@ const POSITIV_HINWEISE = [
    ===================================================================== */
 baueLayout();
 zeigeModus();
+ladePos();
 zeichneAlles();
-hashBefehl();
 holeWetter();
 holeTermine();
 holeFahrt();
@@ -1996,6 +2097,7 @@ setTimeout(pruefeUpdate, 15000);
 pixelShift();
 wachHalten();
 stromStart();
+hashBefehl();                // zuletzt: ein fehlerhafter Befehl kann den Start nicht mehr abbrechen
 </script>
 </body>
 </html>

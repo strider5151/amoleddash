@@ -22,9 +22,9 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - Daten: `holeWetter` (Open-Meteo, ohne Schlüssel), `holeTermine` (Apps Script + Token, sonst `demoTermine`), `holeFahrt` (TomTom, Schlüssel/Start/Ziel kommen vom Apps Script oder Zahnrad), `tagesPlan`, `fahrtZeitfenster`.
 - Wetter-Icons: `wetterIcon`, `sonneSvg`, `mondSvg`/`mondphase`, `abendSvg` (goldene Stunde).
 - `MODULE` – Übersichts-Ansicht (3×3-Raster, Positionen `o|m|u`+`l|m|r`), `baueLayout`, `platziereModule`, `zeichneAlles`.
-- Modi: `modiAlle`, `kalenderLage` (Kalender bestimmt Modus: ganztägig „Urlaub“ / „Modus <Name>“ / Arbeitstag / Standard), `setzeHand` (Handwahl gilt bis Kalenderlage wechselt), `aktiverModusId`.
+- Modi: `modiAlle`, `kalenderLage` (Kalender bestimmt Modus: ganztägig „Urlaub“ / „Modus <Name>“ / Arbeitstag / Standard), `setzeHand` (Handwahl gilt bis Kalenderlage wechselt; ab 18 Uhr gegeben auch noch den nächsten Tag), `aktiverModusId`.
 - `SEITEN` – Karussell-Folien je Seite (`folie(html)` oder `{h, s, qr}`), `baueFolge`, `blaettern`, `zeichneKarussell`, `passeSeite` (größte passende Schrift per Intervallhalbierung, Größen in `em`).
-- `befehl` / `hashBefehl` – Befehle per `?b=` oder `#b=` (z. B. `big`, `nacht`, `auto`, `uebersicht`, Modus-Namen, `kalender`, `weiter`, `zufall`, `hell:50`; Präfix `dash-` erlaubt). Werden von einer Sprachassistenten-Kette über Fully Remote Admin ausgelöst; **unverschlüsselte `?b=`-Adresse** verwenden.
+- `befehl` / `hashBefehl` – Befehle per `?b=` oder `#b=` (z. B. `big`, `nacht`, `auto`, `uebersicht`, Modus-Namen, `kalender`, `weiter`, `zufall`, `hell:50`; Präfix `dash-` erlaubt, Umlaute und „modus <Name>“ werden umgesetzt, Seitenbefehl wie `uhr` gilt bis Tagesende). Karussell-Position wird gemerkt (`merkePos`/`ladePos`), damit `weiter` nach dem Neuladen an der alten Stelle blättert. Werden von einer Sprachassistenten-Kette über Fully Remote Admin ausgelöst; **unverschlüsselte `?b=`-Adresse** verwenden.
 - Nacht: `pruefeNacht`, `istNacht`, `nachtStart`, `nachtEnde` (Ende = Beginn Termin „Morgen Routine“, sonst `CONFIG.nacht.bis`).
 - Strom-Automatik: `stromStart`, `pruefeStrom` (Ladekabel 2 min ab = abwesend → schwarz, keine Abrufe; Fully schaltet Display aus).
 - `pruefeUpdate` – Selbst-Update über `version`.

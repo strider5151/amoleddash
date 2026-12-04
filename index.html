@@ -395,6 +395,7 @@ body.editor #bedienung{display:none}
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
+    <div class="p-zeile"><span>QR-Code bei Zitaten</span><input type="checkbox" id="eQr"></div>
     <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
 
     <h3>Google Kalender</h3>
@@ -433,7 +434,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.22.1 · 04.12.2026',
+  version: '0.22.2 · 04.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -514,7 +515,7 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, zuletztModus:null, fest:null, nachtAus:0, zufall:false, letzterBefehl:null }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
@@ -1157,7 +1158,7 @@ const SEITEN = {
       f.push({ h: folie(`<div class="kz-t">${teil.map(esc).join('<br>')}</div>`), s: Math.max(4, Math.round(2.5 + wörter * 0.5)) });
     }
     f.push({ h: folie(`<div class="k-label">Zitat des Tages</div><div class="kza-n">${esc(autor)}</div>${quelle ? `<div class="kza-q">${esc(quelle)}</div>` : ''}`), s: 6 });
-    if (CONFIG.teilen.qr) {
+    if (EINST.qr ?? CONFIG.teilen.qr) {
       const link = teilenLink(text, autor, quelle); let svg = ''; try { svg = qrSvg(link); } catch(e) { console.error('QR', e); }
       if (svg) f.push({ h: folie(`<div class="kqr">${svg}</div>`), s: 5, qr: link });
     }
@@ -1569,6 +1570,7 @@ function oeffnePanel(){
   $('#ePixel').checked = pixelAn();
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eAbw').checked = EINST.abwTest;
+  $('#eQr').checked = EINST.qr ?? CONFIG.teilen.qr;
   $('#eStrom').checked = stromAn();
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   const s = STROM.laedt === null ? 'Ladezustand nicht lesbar (Browser unterstützt es nicht).'
@@ -1625,7 +1627,7 @@ function uebernehmen(){
   const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
-  EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked;
+  EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
   const t = Number($('#eTakt').value), tg = $('#eTag').value;
   EINST.takt = t === CONFIG.karussell.sekunden ? null : t;
   EINST.tag = tg === CONFIG.karussell.autoTag ? null : tg;

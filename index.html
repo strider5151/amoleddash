@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.25.0 · 05.12.2026',
+  version: '0.25.1 · 06.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -489,7 +489,7 @@ const CONFIG = {
   profile: {
     standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
     arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'countdown'] },
-    leonie:   { name: 'Leonie',   seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
+    eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'],
                 datum: false, termineHeute: true, aufstehenNur: true },
   },
@@ -1451,7 +1451,7 @@ function passeSeite(){
   document.body.classList.toggle('k-kopf-weg', oben < $('#k-kopf').offsetHeight + 2);
 }
 /* ---------- Befehle von außen: …/amoleddash/#b=<befehl> (Alexa → MacroDroid → Fully, oder Browser) ----------
-   big, uebersicht, auto, nacht · Modi: urlaub, urlaub-aus, arbeit, leonie, standard, eigene, kalender (= wieder nach Kalender)
+   big, uebersicht, auto, nacht · Modi: urlaub, urlaub-aus, arbeit, eigen, standard, eigene, kalender (= wieder nach Kalender)
    morgen (beendet nur die Nacht), zufall, zufall-aus,
    uhr / wetter / termine / zitat … (nur diese Seite, groß), weiter, zurueck, hell:50 (nur in Fully) */
 const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Übersicht', info: 'Übersicht', auto: 'Auto', nacht: 'Nacht' };

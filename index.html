@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.25.2 · 06.12.2026',
+  version: '0.26.0 · 06.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1464,6 +1464,25 @@ function modusAusBefehl(b){
   if (alle[x]) return x;
   return Object.keys(alle).find(id => slug(alle[id].name) === x) || null;
 }
+/* Einrichtungs-Link für einen eigenen Modus (Name bleibt nur im Handy, nicht im Code):
+   …/amoleddash/#modus=<Name>&seiten=uhr,wetter,…  · wiederholter Aufruf ändert denselben Modus erneut. */
+function modusEinrichten(){
+  if (!/[#&]modus=/.test(location.hash)) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const name = (p.get('modus') || '').trim();
+  if (!name) return;
+  const seiten = (p.get('seiten') || 'uhr,wetter').split(',').map(s => s.trim()).filter(Boolean);
+  const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell', 'kalender', 'zufall', 'zufall-aus'];
+  let id = slug(name) || 'modus';
+  if (!(EINST.modi[id] && EINST.modi[id].name === name)) {
+    const basis = id; let n = 2;
+    while ((CONFIG.profile[id] && CONFIG.profile[id].name !== name) || reserviert.includes(id) || (SEITEN[id] && !EINST.modi[id])) id = basis + '-' + n++;
+  }
+  EINST.modi[id] = Object.assign({}, EINST.modi[id], { name, seiten, datum: true, eigen: true });
+  schreibEinst(EINST);
+  history.replaceState(null, '', location.pathname);
+  toast('✓ Modus „' + name + '“ eingerichtet (Befehl: dash-' + id + ')', 5000);
+}
 function befehl(roh){
   // mehrere Alexa-Meldungen in einem Text: die letzte zählt; „dash urlaub aus“ = „urlaub-aus“, „dash hell 50“ = „hell:50“
   const alle = [...String(roh).toLowerCase().replace(/\+/g, ' ').matchAll(/\bdash[\s:_-]*([a-z0-9äöüß]+(?:[\s:=-]+[a-z0-9äöüß]+)*)/g)];
@@ -2187,6 +2206,7 @@ setTimeout(pruefeUpdate, 15000);
 pixelShift();
 wachHalten();
 stromStart();
+modusEinrichten();
 hashBefehl();                // zuletzt: ein fehlerhafter Befehl kann den Start nicht mehr abbrechen
 </script>
 </body>

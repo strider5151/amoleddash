@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.26.0 · 06.12.2026',
+  version: '0.27.0 · 06.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1123,6 +1123,7 @@ function aktiverModusId(){
     return aktiverModusId();
   }
   if (h && alle[h.id]) {
+    if (alle[h.id].eigen) return merkeModus(h.id);                // eigener Modus (Zahnrad) bleibt, bis umgeschaltet wird
     if (h.key === null) { if (DATEN.demo) return merkeModus(h.id); h.key = k.key; schreibEinst(EINST); }   // Befehl kam vor dem Kalender
     if (h.key !== k.key && h.seit && !h.weiter && new Date(h.seit).getHours() >= 18
         && gleicherTag(morgenDerNacht(new Date(h.seit)), new Date())) {   // abends gegeben: gilt auch noch für den nächsten Tag
@@ -1490,10 +1491,15 @@ function befehl(roh){
   roh = String(roh).trim().replace(/^(hell)[\s-]+(\d+)/, '$1:$2').replace(/\s+/g, '-');
   EINST.letzterBefehl = { roh: String(roh).slice(0, 40), zeit: Date.now(), ok: true };
   const teile = String(roh).toLowerCase().trim().replace(/^dash[\s:_-]*/, '').replace(/[.!\s]+$/, '').split(/[:=]/);   // „dash-big“ von Alexa = „big“
-  const b = slug(teile[0] || ''), wert = teile[1];                // „übersicht“ = „uebersicht“, „zurück“ = „zurueck“
+  let b = slug(teile[0] || '').replace(/^modus-(?=.)/, '');       // „übersicht“ = „uebersicht“, „zurück“ = „zurueck“, „modus uhr“ = „uhr“
+  if (b === 'automatisch') b = 'auto';
+  const wert = teile[1];
   const nachtWeg = () => { if (EINST.modus === 'info' || EINST.modus === 'nacht') EINST.modus = null; };   // Modus-Befehl beendet Nacht/Übersicht von Hand
   let text = '', mid;
-  if (MODUS_NAMEN[b]) { EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b]; }
+  if (MODUS_NAMEN[b]) {
+    EINST.fest = null; EINST.modus = b === 'big' ? 'karussell' : b === 'uebersicht' ? 'info' : b; text = MODUS_NAMEN[b];
+    if (b === 'auto') { setzeHand(null); text = 'Auto (Modus nach Kalender)'; }
+  }
   else if (b === 'urlaub-aus') {         // ohne Urlaubstermin: zurück zum Kalender; mit: dessen Modus ohne Urlaub
     nachtWeg();
     if (!kalenderBereit()) { setzeHand(null); EINST.hand = { id: OHNE_URLAUB, key: null }; }

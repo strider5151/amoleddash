@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git push:*)",
+      "Bash(gh api repos/strider5151/amoleddash/pulls:*)",
+      "Bash(gh api -X POST repos/strider5151/amoleddash/pulls/*/ccr/ready_for_review:*)",
+      "Bash(gh api -X PUT repos/strider5151/amoleddash/pulls/*/merge:*)"
+    ]
+  }
+}

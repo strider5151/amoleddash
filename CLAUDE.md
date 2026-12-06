@@ -8,6 +8,7 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - Lokal (nicht im Repo, nur am PC): `apps-script-mit-token.gs` (echte Werte), `NOTIZEN-PRIVAT.md` (vollständige alte Projektnotizen mit Hintergründen).
 - **Bei jeder Änderung `CONFIG.version` hochzählen** (`'x.y.z · TT.MM.JJJJ'`). Die Seite prüft alle 10 min die Online-Version und lädt nur bei Abweichung neu.
 - **Veröffentlichen = committen und pushen** (Branch `main`). GitHub Pages ist ca. 1 min später live, Fully lädt spätestens 10 min danach.
+- **Vollautomatisch:** Ist direktes Pushen auf `main` nicht erlaubt (Cloud-Sitzung mit eigenem Branch), nach dem Push ohne Rückfrage PR anlegen und selbst mergen (`gh api -X PUT repos/strider5151/amoleddash/pulls/<n>/merge`). Freigaben dafür: `.claude/settings.json`.
 - Anzeige wird aus ca. 2 m gelesen: **Größe und Lesbarkeit vor Informationsdichte**. OLED: schwarzer Hintergrund, Pixel-Shift.
 - Diese Datei kurz halten (aktueller Stand, keine Chronik). Chronik = Git-Log.
 

@@ -3,7 +3,8 @@ apps-script-mit-token.gs
 NOTIZEN-PRIVAT.md
 *.env
 .env*
-.claude/
+.claude/*
+!.claude/settings.json
 *.local.*
 
 # Werkzeug-Reste

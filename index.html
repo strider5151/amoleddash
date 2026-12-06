@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.25.1 · 06.12.2026',
+  version: '0.25.2 · 06.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1679,6 +1679,7 @@ async function wachHalten(){
   catch(e) { /* nur über https/localhost möglich */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); holeFahrt(); pruefeUpdate(); } });
+window.addEventListener('online', () => { holeWetter(); holeTermine(); holeFahrt(); });   // WLAN wieder da → nicht bis zu 60 s auf die nächste Wiederholung warten
 
 /* Automatisches Update: neue Version online? → selbst neu laden (am Cache vorbei) */
 const eigeneVersion = CONFIG.version.split(' ')[0];

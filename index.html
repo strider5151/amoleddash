@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.25.0 · 05.12.2026',
+  version: '0.26.0 · 06.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -489,7 +489,7 @@ const CONFIG = {
   profile: {
     standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
     arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'countdown'] },
-    leonie:   { name: 'Leonie',   seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
+    eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'],
                 datum: false, termineHeute: true, aufstehenNur: true },
   },
@@ -1451,7 +1451,7 @@ function passeSeite(){
   document.body.classList.toggle('k-kopf-weg', oben < $('#k-kopf').offsetHeight + 2);
 }
 /* ---------- Befehle von außen: …/amoleddash/#b=<befehl> (Alexa → MacroDroid → Fully, oder Browser) ----------
-   big, uebersicht, auto, nacht · Modi: urlaub, urlaub-aus, arbeit, leonie, standard, eigene, kalender (= wieder nach Kalender)
+   big, uebersicht, auto, nacht · Modi: urlaub, urlaub-aus, arbeit, eigen, standard, eigene, kalender (= wieder nach Kalender)
    morgen (beendet nur die Nacht), zufall, zufall-aus,
    uhr / wetter / termine / zitat … (nur diese Seite, groß), weiter, zurueck, hell:50 (nur in Fully) */
 const MODUS_NAMEN = { big: 'Big Modus', karussell: 'Big Modus', uebersicht: 'Übersicht', info: 'Übersicht', auto: 'Auto', nacht: 'Nacht' };
@@ -1463,6 +1463,25 @@ function modusAusBefehl(b){
   const alle = modiAlle(), x = b.replace(/^modus-/, '');
   if (alle[x]) return x;
   return Object.keys(alle).find(id => slug(alle[id].name) === x) || null;
+}
+/* Einrichtungs-Link für einen eigenen Modus (Name bleibt nur im Handy, nicht im Code):
+   …/amoleddash/#modus=<Name>&seiten=uhr,wetter,…  · wiederholter Aufruf ändert denselben Modus erneut. */
+function modusEinrichten(){
+  if (!/[#&]modus=/.test(location.hash)) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const name = (p.get('modus') || '').trim();
+  if (!name) return;
+  const seiten = (p.get('seiten') || 'uhr,wetter').split(',').map(s => s.trim()).filter(Boolean);
+  const reserviert = ['auto', 'nacht', 'karussell', 'info', 'big', 'uebersicht', 'urlaub', 'urlaub-aus', 'standard', 'morgen', 'weiter', 'zurueck', 'hell', 'kalender', 'zufall', 'zufall-aus'];
+  let id = slug(name) || 'modus';
+  if (!(EINST.modi[id] && EINST.modi[id].name === name)) {
+    const basis = id; let n = 2;
+    while ((CONFIG.profile[id] && CONFIG.profile[id].name !== name) || reserviert.includes(id) || (SEITEN[id] && !EINST.modi[id])) id = basis + '-' + n++;
+  }
+  EINST.modi[id] = Object.assign({}, EINST.modi[id], { name, seiten, datum: true, eigen: true });
+  schreibEinst(EINST);
+  history.replaceState(null, '', location.pathname);
+  toast('✓ Modus „' + name + '“ eingerichtet (Befehl: dash-' + id + ')', 5000);
 }
 function befehl(roh){
   // mehrere Alexa-Meldungen in einem Text: die letzte zählt; „dash urlaub aus“ = „urlaub-aus“, „dash hell 50“ = „hell:50“
@@ -1679,6 +1698,7 @@ async function wachHalten(){
   catch(e) { /* nur über https/localhost möglich */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wachHalten(); holeTermine(); holeWetter(); holeFahrt(); pruefeUpdate(); } });
+window.addEventListener('online', () => { holeWetter(); holeTermine(); holeFahrt(); });   // WLAN wieder da → nicht bis zu 60 s auf die nächste Wiederholung warten
 
 /* Automatisches Update: neue Version online? → selbst neu laden (am Cache vorbei) */
 const eigeneVersion = CONFIG.version.split(' ')[0];
@@ -2186,6 +2206,7 @@ setTimeout(pruefeUpdate, 15000);
 pixelShift();
 wachHalten();
 stromStart();
+modusEinrichten();
 hashBefehl();                // zuletzt: ein fehlerhafter Befehl kann den Start nicht mehr abbrechen
 </script>
 </body>

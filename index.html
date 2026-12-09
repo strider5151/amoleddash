@@ -527,10 +527,11 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
   cdName:'', cdDatum:'', cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
+if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
 if (EINST.handStand === undefined) EINST.handStand = JSON.stringify(EINST.hand);   // v0.24: vorhandene Wahl nicht beim ersten Start hochladen
 
@@ -1785,7 +1786,7 @@ function oeffnePanel(){
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   $('#modusInfo').textContent = `Jetzt: ${modiAlle()[akt].name}`
     + (h && h.id === akt ? ` – von Hand, bis sich der Kalender ändert (Kalender: ${k.grund}).` : ` – nach Kalender (${k.grund}).`)
-    + (EINST.fest ? ` Karussell zeigt nur die Seite „${SEITEN_NAMEN[EINST.fest] || EINST.fest}“ (per Befehl, bis heute Nacht). Schalter „Karussell“ oder Speichern hebt das auf.` : '')
+    + (EINST.fest ? ` Karussell zeigt nur die Seite „${SEITEN_NAMEN[EINST.fest] || EINST.fest}“ (per Befehl, bis zum nächsten Umschalten). Schalter „Karussell“ oder Speichern hebt das auf.` : '')
     + ` „Automatisch“ folgt dem Kalender: ganztägig „Urlaub“ oder „Modus <Name>“, Tag mit „Arbeit“ = Arbeit, sonst Standard.`
     + (DATEN.demo ? '' : ' Die Wahl gilt für alle Geräte mit diesem Kalender (Abgleich beim Kalenderabruf, alle 5 Min).');
   $('#eZufall').checked = !!EINST.zufall;

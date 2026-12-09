@@ -445,7 +445,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.27.1 · 09.12.2026',
+  version: '0.28.0 · 09.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -527,10 +527,11 @@ const CONFIG = {
 const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
-const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
+const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
   cdName:'', cdDatum:'', cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
+if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
 if (EINST.handStand === undefined) EINST.handStand = JSON.stringify(EINST.hand);   // v0.24: vorhandene Wahl nicht beim ersten Start hochladen
 
@@ -1105,9 +1106,9 @@ function kalenderLageNeu(ohneUrlaub){
   if (p.arbeit || p.fahren) return { id: 'arbeit', key: 'arbeit|' + n.toDateString(), grund: 'Arbeitstag (Termin „Arbeit“)' };
   return { id: null, key: 'frei', grund: 'kein Urlaub, kein Arbeitstag' };
 }
-function setzeHand(id){
-  // key null = wird beim ersten echten Kalenderabruf gesetzt (Demo-Termine zählen nicht)
-  EINST.hand = id ? { id, key: kalenderBereit() && !DATEN.demo ? kalenderLage().key : null, seit: Date.now() } : null;
+function setzeHand(id, bisKalenderwechsel = false){
+  // key null = gilt, bis umgeschaltet wird; key gesetzt (nur „Urlaub aus“) = gilt bis zum nächsten Wechsel der Kalenderlage
+  EINST.hand = id ? { id, key: bisKalenderwechsel && kalenderBereit() && !DATEN.demo ? kalenderLage().key : null, seit: Date.now() } : null;
   EINST.fest = null; KARUSSELL.id = null;
 }
 const OHNE_URLAUB = '@ohne-urlaub';   // „Urlaub aus“ kam vor dem Kalender: wird beim ersten Abruf aufgelöst
@@ -1123,16 +1124,8 @@ function aktiverModusId(){
     EINST.hand = urlaubTermin() ? { id: kalenderLage(true).id || 'standard', key: k.key } : null; schreibEinst(EINST);
     return aktiverModusId();
   }
-  if (h && alle[h.id]) {
-    if (alle[h.id].eigen) return merkeModus(h.id);                // eigener Modus (Zahnrad) bleibt, bis umgeschaltet wird
-    if (h.key === null) { if (DATEN.demo) return merkeModus(h.id); h.key = k.key; schreibEinst(EINST); }   // Befehl kam vor dem Kalender
-    if (h.key !== k.key && h.seit && !h.weiter && new Date(h.seit).getHours() >= 18
-        && gleicherTag(morgenDerNacht(new Date(h.seit)), new Date())) {   // abends gegeben: gilt auch noch für den nächsten Tag
-      h.key = k.key; h.weiter = true; schreibEinst(EINST);
-    }
-    if (h.key === k.key) return merkeModus(h.id);
-  }
-  if (h && alle[h.id]) { EINST.hand = null; schreibEinst(EINST); }   // Kalenderlage hat sich geändert: Hand-Wahl ist abgelaufen
+  if (h && alle[h.id] && (h.key === null || h.key === k.key)) return merkeModus(h.id);   // Handwahl gilt, bis umgeschaltet wird (Befehl, Zahnrad, „auto“/„kalender“)
+  if (h && alle[h.id]) { EINST.hand = null; schreibEinst(EINST); }                         // nur „Urlaub aus“: Kalenderlage hat gewechselt
   // Modus, den nur ein anderes Gerät kennt (eigener Modus von dort): hier nach Kalender zeigen, die Wahl aber nicht löschen –
   // sonst ginge „keine Wahl“ als neuester Stand an alle Geräte zurück und überschriebe das andere Gerät.
   return merkeModus(k.id && alle[k.id] ? k.id : 'standard');
@@ -1347,7 +1340,6 @@ function seiteFolien(id){
 }
 function baueFolge(){
   const f = [];
-  if (EINST.fest && EINST.festTag !== new Date().toDateString()) { EINST.fest = null; schreibEinst(EINST); }
   if (EINST.fest && SEITEN[EINST.fest]) f.push(...seiteFolien(EINST.fest));          // „Alexa, Uhr groß“: nur diese Seite
   else {
     const pd = profilDef();
@@ -1506,7 +1498,7 @@ function befehl(roh){
   else if (b === 'urlaub-aus') {         // ohne Urlaubstermin: zurück zum Kalender; mit: dessen Modus ohne Urlaub
     nachtWeg();
     if (!kalenderBereit()) { setzeHand(null); EINST.hand = { id: OHNE_URLAUB, key: null }; }
-    else if (urlaubTermin()) setzeHand(kalenderLage(true).id || 'standard'); else setzeHand(null);
+    else if (urlaubTermin()) setzeHand(kalenderLage(true).id || 'standard', true); else setzeHand(null);
     text = 'Urlaub aus';
   }
   else if (b === 'kalender') { nachtWeg(); setzeHand(null); text = 'Modus nach Kalender'; }
@@ -1534,7 +1526,7 @@ function befehl(roh){
     else toast('Helligkeit geht nur in Fully');
     return;
   }
-  else if (SEITEN[b]) { EINST.fest = b; EINST.festTag = new Date().toDateString(); EINST.modus = 'karussell'; text = 'Nur diese Seite (bis heute Nacht)'; }
+  else if (SEITEN[b]) { EINST.fest = b; EINST.festTag = new Date().toDateString(); EINST.modus = 'karussell'; text = 'Nur diese Seite (bis zum nächsten Umschalten)'; }
   else { EINST.letzterBefehl.ok = false; schreibEinst(EINST); toast('Unbekannter Befehl: ' + b); return; }
   EINST.letzterBefehl.ergebnis = text; EINST.fremd = null;
   schreibEinst(EINST); KARUSSELL.id = null; KARUSSELL.seit = 0; KARUSSELL.ziel = null;
@@ -1794,7 +1786,7 @@ function oeffnePanel(){
   zeigeModulListe(CONFIG.module.map(m => lage(m).an));
   $('#modusInfo').textContent = `Jetzt: ${modiAlle()[akt].name}`
     + (h && h.id === akt ? ` – von Hand, bis sich der Kalender ändert (Kalender: ${k.grund}).` : ` – nach Kalender (${k.grund}).`)
-    + (EINST.fest ? ` Karussell zeigt nur die Seite „${SEITEN_NAMEN[EINST.fest] || EINST.fest}“ (per Befehl, bis heute Nacht). Schalter „Karussell“ oder Speichern hebt das auf.` : '')
+    + (EINST.fest ? ` Karussell zeigt nur die Seite „${SEITEN_NAMEN[EINST.fest] || EINST.fest}“ (per Befehl, bis zum nächsten Umschalten). Schalter „Karussell“ oder Speichern hebt das auf.` : '')
     + ` „Automatisch“ folgt dem Kalender: ganztägig „Urlaub“ oder „Modus <Name>“, Tag mit „Arbeit“ = Arbeit, sonst Standard.`
     + (DATEN.demo ? '' : ' Die Wahl gilt für alle Geräte mit diesem Kalender (Abgleich beim Kalenderabruf, alle 5 Min).');
   $('#eZufall').checked = !!EINST.zufall;

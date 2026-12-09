@@ -231,6 +231,7 @@ body.k-qr #k-kopf{display:none}
 #toast{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:#f6a04d;color:#1a1204;font-size:clamp(18px,5vmin,30px);
   font-weight:600;padding:.5em 1.1em;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;white-space:nowrap}
 #toast.an{opacity:1}
+@media (orientation:landscape){ #toast{left:16px;top:12px;bottom:auto;transform:none;font-size:clamp(16px,3.8vmin,26px)} }   /* quer: oben links, Kameraloch sitzt links mittig */
 @media (orientation:portrait){
   #karussell{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
   .uz{flex-direction:column}
@@ -293,6 +294,7 @@ body.editor #bedienung{display:none}
 .knopf{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #2a2925;background:#1b1a17;color:#e9e4da;font-size:15px;cursor:pointer}
 .knopf.haupt{background:#f0b46a;color:#1a1204;border-color:#f0b46a;font-weight:600}
 .knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.knoepfe.fuss{position:sticky;bottom:0;margin:22px -18px -20px;padding:12px 18px 16px;background:var(--panel);border-top:1px solid var(--linie);border-radius:0 0 16px 16px;z-index:2}
 .hinweis{font-size:13px;color:#8a857c;line-height:1.5;margin-top:8px}
 #installHinweis{display:none}
 
@@ -432,7 +434,7 @@ body.editor #bedienung{display:none}
     </div>
     <p class="hinweis" id="installHinweis"></p>
 
-    <div class="knoepfe" style="margin-top:22px">
+    <div class="knoepfe fuss">
       <button class="knopf haupt" id="speichern">Speichern &amp; schließen</button>
       <button class="knopf" id="schliessen">Abbrechen</button>
     </div>
@@ -445,7 +447,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.28.2 · 09.12.2026',
+  version: '0.28.3 · 09.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).

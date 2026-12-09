@@ -287,6 +287,14 @@ body.editor #bedienung{display:none}
 .p-box .ver{font-size:13px;color:#8a857c;margin-bottom:14px}
 .p-box h3{font-size:13px;color:#8a857c;text-transform:uppercase;letter-spacing:.1em;margin:18px 0 8px}
 .p-box label{display:block;font-size:14px;margin:10px 0 4px;color:#c9c3b8}
+.p-box input[type=date]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px;color-scheme:dark}
+.cd-zeile{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:10px 0;align-items:end}
+.cd-zeile .cd-n{grid-column:1/-1}
+.cd-f small{display:block;font-size:12px;color:#8a857c;margin-bottom:2px}
+.cd-x{min-width:44px;padding:0}
+.cd-liste .cd-k{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#c9c3b8;padding:4px 0}
+.cd-liste .cd-k b{font-weight:500;white-space:nowrap}
+.cd-liste .hinweis{margin:4px 0}
 .p-box input[type=text],.p-box input[type=password]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px}
 .p-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
 .p-box select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px}
@@ -382,13 +390,16 @@ body.editor #bedienung{display:none}
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter. Zufällig: jede Runde neu gemischt, die Folien einer Seite bleiben in ihrer Reihenfolge.</p>
 
     <h3>Countdown</h3>
-    <label for="eCdName">Name des Events</label>
-    <input type="text" id="eCdName" placeholder="z. B. Geburtstag, Weihnachten …" autocomplete="off" maxlength="40">
-    <label for="eCdDatum">Datum</label>
-    <input type="date" id="eCdDatum">
-    <div class="p-zeile"><span>Countdown zu diesem Event zeigen</span><input type="checkbox" id="eCdEvent"></div>
-    <div class="p-zeile"><span>Tage bis zum nächsten Urlaub zeigen</span><input type="checkbox" id="eCdUrlaub"></div>
-    <p class="hinweis">Läuft als eigene Karussell-Seite mit, solange sie beim Modus angehakt ist (unter „Modi verwalten“). Der Urlaub kommt aus dem Kalender, der laufende Urlaub zählt nicht mehr mit.</p>
+    <div class="p-zeile"><span>Countdown zu Events zeigen</span><input type="checkbox" id="eCdEvent" aria-label="Countdown zu Events"></div>
+    <div id="cdEvents"></div>
+    <div class="knoepfe"><button type="button" class="knopf" id="cdEventNeu">+ Event hinzufügen</button></div>
+    <div class="p-zeile" style="margin-top:14px"><span>Tage bis zum nächsten Urlaub zeigen</span><input type="checkbox" id="eCdUrlaub" aria-label="Countdown zum nächsten Urlaub"></div>
+    <label>Urlaube aus dem Kalender</label>
+    <div id="cdUrlaubKalender" class="cd-liste"></div>
+    <label>Eigene Urlaube</label>
+    <div id="cdUrlaubeEigen"></div>
+    <div class="knoepfe"><button type="button" class="knopf" id="cdUrlaubNeu">+ Urlaub hinzufügen</button></div>
+    <p class="hinweis">Läuft als eigene Karussell-Seite mit, solange sie beim Modus angehakt ist (unter „Modi verwalten“). Gezählt wird bis zum nächsten Event und bis zum nächsten Urlaub (Kalender und eigene zusammen); ein laufender Urlaub zählt nicht mehr mit. „bis“ leer = ein Tag.</p>
 
     <h3>Modi verwalten</h3>
     <label for="mModus">Modus bearbeiten</label>
@@ -447,7 +458,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.28.3 · 09.12.2026',
+  version: '0.29.0 · 09.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -531,9 +542,11 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdName:'', cdDatum:'', cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
+if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
+delete EINST.cdName; delete EINST.cdDatum;
 for (const k of ['urlaub', 'urlaubIgnoriert', 'urlaubAus', 'profil', 'profilBis', 'vorModus']) delete EINST[k];
 if (EINST.handStand === undefined) EINST.handStand = JSON.stringify(EINST.hand);   // v0.24: vorhandene Wahl nicht beim ersten Start hochladen
 
@@ -576,19 +589,31 @@ function tageBis(ziel){
   const b = new Date(ziel); b.setHours(0, 0, 0, 0);
   return Math.round((b - a) / 864e5);
 }
-/* Eigenes Event aus dem Zahnrad: Name + Datum. null, wenn nichts eingetragen oder schon vorbei. */
-function eventCountdown(){
-  if (!EINST.cdDatum) return null;
-  const t = tageBis(new Date(EINST.cdDatum + 'T00:00:00'));
-  return t >= 0 ? { tage: t, name: EINST.cdName || 'Event' } : null;
+const parseTag = t => new Date(t + 'T00:00:00');
+const tagMonat = d => zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.';
+const zeitraum = (von, bis) => tagMonat(von) + (tageBis(bis) === tageBis(von) ? '' : '–' + tagMonat(bis));
+/* Urlaube aus dem Kalender (ganztägig mit „Urlaub“; das Apps Script liefert sie weit voraus, ältere Skripte nur ca. 40 Stunden) */
+function kalenderUrlaube(){
+  if (DATEN.demo || !DATEN.termine) return [];
+  const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i');
+  const quelle = Array.isArray(DATEN.urlaube) ? DATEN.urlaube : DATEN.termine.filter(t => t.ganztag);
+  return quelle.filter(t => wort.test(String(t.titel)))
+    .map(t => ({ name: String(t.titel), von: new Date(t.start), bis: new Date(new Date(t.ende) - 1) }))
+    .sort((a, b) => a.von - b.von);
 }
-/* Nächster noch kommender Urlaub aus dem Kalender (der gerade laufende zählt nicht mehr) */
-function naechsterUrlaub(){
-  if (DATEN.demo || !DATEN.termine) return null;
-  const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i'), jetzt = Date.now();
-  const kommende = DATEN.termine.filter(t => t.ganztag && wort.test(String(t.titel)) && new Date(t.start) > jetzt);
-  kommende.sort((a, b) => new Date(a.start) - new Date(b.start));
-  return kommende[0] || null;
+/* Kalender plus eigene Urlaube aus dem Zahnrad, nach Beginn sortiert */
+const alleUrlaube = () => kalenderUrlaube()
+  .concat((EINST.cdUrlaube || []).map(o => ({ name: o.name || 'Urlaub', von: parseTag(o.von), bis: parseTag(o.bis || o.von), eigen: true })))
+  .sort((a, b) => a.von - b.von);
+/* Nächster noch kommender Urlaub (der gerade laufende zählt nicht mehr) */
+const naechsterUrlaub = () => alleUrlaube().find(u => tageBis(u.von) > 0) || null;
+/* Die nächsten (oder gerade laufenden) Events aus der Zahnrad-Liste, höchstens zwei */
+function eventCountdowns(){
+  return (EINST.cdEvents || []).map(o => ({ name: o.name || 'Event', von: parseTag(o.von), bis: parseTag(o.bis || o.von) }))
+    .filter(o => tageBis(o.bis) >= 0).sort((a, b) => a.von - b.von).slice(0, 2).map(e => {
+      const t = tageBis(e.von), rest = tageBis(e.bis);
+      return { name: e.name, kopf: t > 0 ? 'Noch ' + t + (t === 1 ? ' Tag' : ' Tage') : t === 0 ? 'Heute' : rest === 0 ? 'Letzter Tag' : 'Läuft noch ' + rest + (rest === 1 ? ' Tag' : ' Tage') };
+    });
 }
 const urlaubAktiv = () => aktiverModusId() === 'urlaub';
 let urlaubWar = false;
@@ -731,7 +756,7 @@ async function holeTermine(){
     const j = await r.json();
     if (nr !== termineNr) return;                 // inzwischen lief ein neuerer Abruf
     if (j.fehler) throw new Error(j.fehler);
-    DATEN.termine = j.termine || []; DATEN.demo = false;
+    DATEN.termine = j.termine || []; DATEN.urlaube = Array.isArray(j.urlaube) ? j.urlaube : null; DATEN.demo = false;
     if ('hand' in j) {                            // Apps Script mit gemeinsamem Modus (ab v0.2.0)
       if (j.hand && j.hand.t > EINST.handT) uebernimmHand(j.hand);
       else if (EINST.handOffen) teileHand();
@@ -1264,10 +1289,10 @@ const SEITEN = {
   /* Countdown: eigenes Event und/oder nächster Urlaub, je einzeln im Zahnrad abwählbar */
   countdown(){
     const zeilen = [];
-    if (EINST.cdEvent) { const e = eventCountdown(); if (e) zeilen.push(e); }
-    if (EINST.cdUrlaub) { const u = naechsterUrlaub(); if (u) zeilen.push({ tage: tageBis(new Date(u.start)), name: 'Urlaub' }); }
+    if (EINST.cdEvent) zeilen.push(...eventCountdowns());
+    if (EINST.cdUrlaub) { const u = naechsterUrlaub(); if (u) { const t = tageBis(u.von); zeilen.push({ kopf: 'Noch ' + t + (t === 1 ? ' Tag' : ' Tage'), name: 'Urlaub' }); } }
     if (!zeilen.length) return '';
-    const zeile = z => `<div class="kt2-r"><b>${z.tage === 0 ? 'Heute' : 'Noch ' + z.tage + (z.tage === 1 ? ' Tag' : ' Tage')}</b><span>${esc(z.name)}</span></div>`;
+    const zeile = z => `<div class="kt2-r"><b>${z.kopf}</b><span>${esc(z.name)}</span></div>`;
     return folie(`<div class="k-label">Countdown</div><div class="kt2">${zeilen.map(zeile).join('')}</div>`);
   },
 };
@@ -1759,6 +1784,31 @@ $('#modus').addEventListener('click', e => {
 });
 
 /* ---------- Einstellungs-Panel ---------- */
+function cdZeile(liste, o = {}, urlaub = false){
+  const d = document.createElement('div'); d.className = 'cd-zeile';
+  d.innerHTML = `<input type="text" class="cd-n" maxlength="40" autocomplete="off" aria-label="Name" placeholder="${urlaub ? 'Name (optional)' : 'Name, z. B. Geburtstag'}" value="${esc(o.name || '')}">`
+    + `<div class="cd-f"><small>von</small><input type="date" class="cd-v" aria-label="von" value="${esc(o.von || '')}"></div>`
+    + `<div class="cd-f"><small>bis</small><input type="date" class="cd-b" aria-label="bis" value="${esc(o.bis || '')}"></div>`
+    + `<button type="button" class="knopf cd-x" aria-label="Zeile löschen">✕</button>`;
+  d.querySelector('.cd-x').addEventListener('click', () => d.remove());
+  $(liste).appendChild(d);
+}
+const cdLese = liste => [...document.querySelectorAll(liste + ' .cd-zeile')].map(r => {
+  const von = r.querySelector('.cd-v').value, bis = r.querySelector('.cd-b').value || von;
+  return { name: r.querySelector('.cd-n').value.trim().slice(0, 40), von, bis: bis < von ? von : bis };
+}).filter(x => x.von);
+function fuelleCountdown(){
+  $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
+  $('#cdEvents').innerHTML = ''; (EINST.cdEvents || []).forEach(o => cdZeile('#cdEvents', o));
+  $('#cdUrlaubeEigen').innerHTML = ''; (EINST.cdUrlaube || []).forEach(o => cdZeile('#cdUrlaubeEigen', o, true));
+  const k = kalenderUrlaube().filter(u => tageBis(u.bis) >= 0);
+  $('#cdUrlaubKalender').innerHTML = DATEN.demo ? '<p class="hinweis">Kein Kalender verbunden.</p>'
+    : !Array.isArray(DATEN.urlaube) ? '<p class="hinweis">Das Apps Script ist noch alt und liefert nur die nächsten Stunden. Neue Vorlage <i>apps-script.gs</i> einspielen, dann erscheinen hier alle Urlaube.</p>' + k.map(zeileUrlaub).join('')
+    : k.length ? k.map(zeileUrlaub).join('') : '<p class="hinweis">Keine kommenden Urlaube im Kalender (ganztägiger Termin mit „Urlaub“).</p>';
+}
+const zeileUrlaub = u => `<div class="cd-k"><span>${esc(u.name)}</span><b>${zeitraum(u.von, u.bis)}</b></div>`;
+$('#cdEventNeu').addEventListener('click', () => cdZeile('#cdEvents'));
+$('#cdUrlaubNeu').addEventListener('click', () => cdZeile('#cdUrlaubeEigen', {}, true));
 function oeffnePanel(){
   $('#eUrl').value = EINST.url; $('#eToken').value = EINST.token;
   $('#eTomtom').value = EINST.tomtom; $('#eStart').value = EINST.start; $('#eZiel').value = EINST.ziel;
@@ -1776,7 +1826,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  $('#eCdName').value = EINST.cdName; $('#eCdDatum').value = EINST.cdDatum;
+  fuelleCountdown();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -1846,7 +1896,7 @@ function uebernehmen(){
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
-  EINST.cdName = $('#eCdName').value.trim().slice(0, 40); EINST.cdDatum = $('#eCdDatum').value;
+  EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
   EINST.cdEvent = $('#eCdEvent').checked; EINST.cdUrlaub = $('#eCdUrlaub').checked;
   const t = Number($('#eTakt').value), tg = $('#eTag').value;
   EINST.takt = t === CONFIG.karussell.sekunden ? null : t;

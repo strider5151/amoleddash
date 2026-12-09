@@ -26,7 +26,9 @@
 const EINST = {
   TOKEN: 'BITTE-AENDERN',
   KALENDER: ['primary', 'DEINE-KALENDER-ID@group.calendar.google.com'],  // 'primary' = Hauptkalender, dazu Kalender-IDs („Arbeit“)
-  STUNDEN: 40,                    // wie weit voraus
+  STUNDEN: 40,                    // wie weit voraus (Termine)
+  URLAUB_TAGE: 400,               // wie weit voraus für den Urlaubs-Countdown
+  URLAUB_WORT: 'Urlaub',          // ganztägige Termine mit diesem Wort zählen als Urlaub
   HEIM: 'Musterstadt, Deutschland', // Startadresse für die Fahrzeit
   CACHE_MIN: 4,
   // Fahrzeit-Modul im Dashboard (TomTom). Wird nur zusammen mit dem richtigen Token ausgeliefert.
@@ -92,7 +94,17 @@ function sammle_() {
     });
   });
   termine.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-  return { erzeugt: jetzt.toISOString(), termine: termine, fahrt: EINST.FAHRT };
+  // Urlaube weit voraus (nur ganztägig, mit dem Wort im Titel) für den Countdown
+  const urlaube = [], spaeter = new Date(jetzt.getTime() + EINST.URLAUB_TAGE * 864e5), wort = new RegExp('\\b' + EINST.URLAUB_WORT + '\\b', 'i');
+  EINST.KALENDER.forEach(function (id) {
+    const cal = id === 'primary' ? CalendarApp.getDefaultCalendar() : CalendarApp.getCalendarById(id);
+    if (!cal) return;
+    cal.getEvents(jetzt, spaeter, { search: EINST.URLAUB_WORT }).forEach(function (ev) {
+      if (ev.isAllDayEvent() && wort.test(ev.getTitle())) urlaube.push({ titel: ev.getTitle(), start: ev.getStartTime().toISOString(), ende: ev.getEndTime().toISOString() });
+    });
+  });
+  urlaube.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+  return { erzeugt: jetzt.toISOString(), termine: termine, urlaube: urlaube, fahrt: EINST.FAHRT };
 }
 
 /** Fahrzeit in Minuten (Auto), 30 Min zwischengespeichert. */

@@ -117,6 +117,9 @@ body.zeiger{cursor:default}
 #status{position:fixed;bottom:10px;left:50%;font-size:12px;color:var(--faint);transform:translateX(-50%);pointer-events:none}
 
 /* Nacht */
+#schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
+body.nacht #schnee{opacity:.45}
+body.editor #schnee{display:none!important}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
 body.nacht .modul[data-nacht="aus"]{display:none}
@@ -334,6 +337,7 @@ body.editor #bedienung{display:none}
 </style>
 </head>
 <body>
+<canvas id="schnee" aria-hidden="true"></canvas>
 <div id="raster"></div>
 <div id="buehne"></div>
 <div id="karussell">
@@ -419,6 +423,7 @@ body.editor #bedienung{display:none}
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
+    <div class="p-zeile"><span>Schnee im Dezember</span><input type="checkbox" id="eSchnee" aria-label="Schnee im Dezember"></div>
     <div class="p-zeile"><span>QR-Code bei Zitaten</span><input type="checkbox" id="eQr"></div>
     <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
 
@@ -458,7 +463,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.29.0 · 09.12.2026',
+  version: '0.30.0 · 13.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -514,6 +519,9 @@ const CONFIG = {
   // Er schaltet sich auch selbst, solange ein ganztägiger Kalendertermin mit diesem Wort läuft.
   urlaub: { module: ['uhr', 'wetter'], kalenderWort: 'Urlaub' },
 
+  // Schnee: nur in diesem Monat (12 = Dezember), im Zahnrad abschaltbar
+  schnee: { monat: 12 },
+
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
   nacht: {
@@ -542,7 +550,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], schnee:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -1070,6 +1078,7 @@ function platziereModule(){
   $('#leiste').dataset.p = ['ul','ml','um'].find(p => !belegt.has(p)) || 'mm';
 }
 function zeichneAlles(){
+  schneePruefen();
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
   pruefeUrlaub();
   pruefeHandSync();
@@ -1488,6 +1497,73 @@ function modusAusBefehl(b){
   if (alle[x]) return x;
   return Object.keys(alle).find(id => slug(alle[id].name) === x) || null;
 }
+/* ---------- Schnee im Dezember: langsam fallend, drei Tiefenebenen (feine, mittlere und große weiche Flocken) ----------
+   Eigenes Canvas hinter allem, ca. 30 Bilder/s, vorgezeichnete Flocken; pausiert bei Abwesenheit, im Editor und wenn die Seite verdeckt ist. */
+const SCHNEE = { c: null, x: null, flocken: [], lauf: false, letzt: 0, w: 0, h: 0, u: 1, sprite: [] };
+const SCHNEE_EBENEN = [   // Anteil, Radius px, Fallgeschwindigkeit px/s, Schwingung px, Deckkraft, weich
+  { anteil: .50, r: [1.4, 2.4],  v: [16, 26], sw: [6, 14],  a: [.6, .95],  weich: 0 },
+  { anteil: .36, r: [2.8, 5],    v: [26, 40], sw: [10, 22], a: [.55, .9],  weich: 0 },
+  { anteil: .14, r: [9, 20],     v: [40, 62], sw: [18, 36], a: [.2, .4],   weich: 1 },
+];
+const schneeAn = () => (EINST.schnee ?? true) && new Date().getMonth() + 1 === CONFIG.schnee.monat;
+function schneeSprite(weich){
+  const d = 64, c = document.createElement('canvas'); c.width = c.height = d;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31);
+  if (weich) { g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.4, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+  else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.55, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+  x.fillStyle = g; x.fillRect(0, 0, d, d);
+  return c;
+}
+const zw = ([a, b]) => a + Math.random() * (b - a);
+function schneeNeu(ebene, anfang){
+  const e = SCHNEE_EBENEN[ebene];
+  const u = SCHNEE.u, r = zw(e.r) * u;
+  return { e: ebene, x: Math.random() * SCHNEE.w, y: anfang ? Math.random() * SCHNEE.h : -r * 2, r, v: zw(e.v) * u, sw: zw(e.sw) * u, f: .25 + Math.random() * .5, p: Math.random() * 6.28, a: zw(e.a) };
+}
+function schneeGroesse(){
+  const c = SCHNEE.c, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  SCHNEE.w = innerWidth; SCHNEE.h = innerHeight;
+  SCHNEE.u = Math.max(.9, Math.min(2, Math.min(SCHNEE.w, SCHNEE.h) / 420));   // Flockengröße wächst mit dem Bildschirm
+  c.width = Math.round(SCHNEE.w * dpr); c.height = Math.round(SCHNEE.h * dpr);
+  SCHNEE.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.max(60, Math.min(170, Math.round(SCHNEE.w * SCHNEE.h / 6000)));
+  SCHNEE.flocken = [];
+  SCHNEE_EBENEN.forEach((e, i) => { for (let k = 0, m = Math.round(n * e.anteil); k < m; k++) SCHNEE.flocken.push(schneeNeu(i, true)); });
+  SCHNEE.flocken.sort((a, b) => a.e - b.e);   // große Flocken zuletzt = vorne
+}
+function schneeRahmen(ts){
+  if (!SCHNEE.lauf) return;
+  requestAnimationFrame(schneeRahmen);
+  if (ts - SCHNEE.letzt < 32) return;
+  const dt = Math.min(.1, (ts - SCHNEE.letzt) / 1000); SCHNEE.letzt = ts;
+  const x = SCHNEE.x, t = ts / 1000, wind = Math.sin(t * .13) * 5;
+  x.clearRect(0, 0, SCHNEE.w, SCHNEE.h);
+  for (let i = 0; i < SCHNEE.flocken.length; i++) {
+    const f = SCHNEE.flocken[i];
+    f.y += f.v * dt; f.p += f.f * dt;
+    const px = f.x + Math.sin(f.p) * f.sw;
+    f.x += wind * dt * (1 + f.e * .5);
+    if (f.y - f.r > SCHNEE.h || f.x < -40 || f.x > SCHNEE.w + 40) { SCHNEE.flocken[i] = schneeNeu(f.e, false); continue; }
+    x.globalAlpha = f.a;
+    x.drawImage(SCHNEE.sprite[SCHNEE_EBENEN[f.e].weich], px - f.r, f.y - f.r, f.r * 2, f.r * 2);
+  }
+  x.globalAlpha = 1;
+}
+function schneePruefen(){
+  const soll = schneeAn() && !document.body.classList.contains('abwesend') && !imEditor();
+  if (soll === SCHNEE.lauf) return;
+  if (soll) {
+    if (!SCHNEE.c) {
+      SCHNEE.c = $('#schnee'); SCHNEE.x = SCHNEE.c.getContext('2d'); SCHNEE.sprite = [schneeSprite(0), schneeSprite(1)];
+      addEventListener('resize', () => { if (SCHNEE.lauf) schneeGroesse(); });
+    }
+    schneeGroesse(); SCHNEE.c.style.display = 'block'; SCHNEE.lauf = true; SCHNEE.letzt = 0; requestAnimationFrame(schneeRahmen);
+  } else {
+    SCHNEE.lauf = false;
+    if (SCHNEE.c) { SCHNEE.c.style.display = 'none'; SCHNEE.x.clearRect(0, 0, SCHNEE.w, SCHNEE.h); }
+  }
+}
+
 /* Einrichtungs-Link für einen eigenen Modus (Name bleibt nur im Handy, nicht im Code):
    …/amoleddash/#modus=<Name>&seiten=uhr,wetter,…  · wiederholter Aufruf ändert denselben Modus erneut. */
 function modusEinrichten(){
@@ -1813,6 +1889,7 @@ function oeffnePanel(){
   $('#eUrl').value = EINST.url; $('#eToken').value = EINST.token;
   $('#eTomtom').value = EINST.tomtom; $('#eStart').value = EINST.start; $('#eZiel').value = EINST.ziel;
   $('#ePixel').checked = pixelAn();
+  $('#eSchnee').checked = EINST.schnee ?? true;
   $('#eSek').checked = EINST.sek === null ? !!CONFIG.module.find(m => m.modul === 'uhr')?.optionen?.sekunden : EINST.sek;
   $('#eAbw').checked = EINST.abwTest;
   $('#eQr').checked = EINST.qr ?? CONFIG.teilen.qr;
@@ -1895,6 +1972,7 @@ function uebernehmen(){
   const route = [EINST.tomtom, EINST.start, EINST.ziel].join('|');
   EINST.tomtom = $('#eTomtom').value.trim(); EINST.start = $('#eStart').value.trim(); EINST.ziel = $('#eZiel').value.trim();
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
+  EINST.schnee = $('#eSchnee').checked;
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
   EINST.cdEvent = $('#eCdEvent').checked; EINST.cdUrlaub = $('#eCdUrlaub').checked;

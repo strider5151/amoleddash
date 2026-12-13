@@ -28,6 +28,7 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - `befehl` / `hashBefehl` – Befehle per `?b=` oder `#b=` (z. B. `big`, `nacht`, `auto`, `uebersicht`, Modus-Namen, `kalender`, `weiter`, `zufall`, `hell:50`; Präfix `dash-` erlaubt, Umlaute und „modus <Name>“ werden umgesetzt, Seitenbefehl wie `uhr` gilt, bis umgeschaltet wird). Karussell-Position wird gemerkt (`merkePos`/`ladePos`), damit `weiter` nach dem Neuladen an der alten Stelle blättert. Werden von einer Sprachassistenten-Kette über Fully Remote Admin ausgelöst; **unverschlüsselte `?b=`-Adresse** verwenden.
 - Nacht: `pruefeNacht`, `istNacht`, `nachtStart`, `nachtEnde` (Ende = Beginn Termin „Morgen Routine“, sonst `CONFIG.nacht.bis`).
 - Strom-Automatik: `stromStart`, `pruefeStrom` (Ladekabel 2 min ab = abwesend → schwarz, keine Abrufe; Fully schaltet Display aus).
+- Schnee: `schneePruefen`/`schneeRahmen` (Canvas `#schnee` hinter allem, nur im Monat `CONFIG.schnee.monat`, Schalter im Zahnrad `EINST.schnee`; pausiert bei Abwesenheit/Editor, nachts gedimmt).
 - `pruefeUpdate` – Selbst-Update über `version`.
 - Zahnrad/Editor: `oeffnePanel`, `uebernehmen`, `fuelleModiListen`, `speichereModus`, Drag & Drop (`zugEnde`, `fertigGezogen`, `fingerHoch`).
 - Texte am Ende: `ZITATE`, `MOTIVATION`, `KOMPLIMENTE`, `DANK_HINWEISE`, `POSITIV_HINWEISE` (`desTages` wählt täglich ohne Wiederholung). Zitate nur mit sicherer Zuordnung.

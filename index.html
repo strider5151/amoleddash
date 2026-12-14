@@ -291,6 +291,7 @@ body.editor #bedienung{display:none}
 .p-box .ver{font-size:13px;color:#8a857c;margin-bottom:14px}
 .p-box h3{font-size:13px;color:#8a857c;text-transform:uppercase;letter-spacing:.1em;margin:18px 0 8px}
 .p-box label{display:block;font-size:14px;margin:10px 0 4px;color:#c9c3b8}
+.p-box input[type=number]{width:84px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px;text-align:right}
 .p-box input[type=date]{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #2a2925;background:#0a0a09;color:#e9e4da;font-size:15px;color-scheme:dark}
 .cd-zeile{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:10px 0;align-items:end}
 .cd-zeile .cd-n{grid-column:1/-1}
@@ -394,6 +395,13 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Zufällige Reihenfolge</span><input type="checkbox" id="eZufall" aria-label="Zufällige Reihenfolge"></div>
     <p class="hinweis">Gezeigt werden die eingeschalteten Module. Wischen blättert von Hand weiter. Zufällig: jede Runde neu gemischt, die Folien einer Seite bleiben in ihrer Reihenfolge.</p>
 
+    <h3>Losfahren</h3>
+    <div class="p-zeile"><span>Späteste Abfahrt berechnen</span><input type="checkbox" id="eSpAn" aria-label="Späteste Abfahrt berechnen"></div>
+    <div class="p-zeile"><span>Fußweg nach der Fahrt (Min)</span><input type="number" id="eSpFuss" min="0" max="60" step="1" aria-label="Fußweg in Minuten"></div>
+    <div class="p-zeile"><span>Puffer vor Arbeitsbeginn (Min)</span><input type="number" id="eSpPuffer" min="0" max="60" step="1" aria-label="Puffer in Minuten"></div>
+    <div class="p-zeile"><span>Fahrzeit + Fußweg aufrunden auf</span><select id="eSpRunden" aria-label="Aufrunden auf"><option value="0">nicht runden</option><option value="5">5 Min</option><option value="10">10 Min</option><option value="15">15 Min</option><option value="30">30 Min</option></select></div>
+    <p class="hinweis" id="spInfo"></p>
+
     <h3>Countdown</h3>
     <div class="p-zeile"><span>Countdown zu Events zeigen</span><input type="checkbox" id="eCdEvent" aria-label="Countdown zu Events"></div>
     <div id="cdEvents"></div>
@@ -464,7 +472,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.31.1 · 14.12.2026',
+  version: '0.32.0 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -484,7 +492,9 @@ const CONFIG = {
     { modul: 'abfahrt', name: 'Losfahren / Aufstehen', an: true, pos: 'ul', nacht: false, optionen: {
         vorlaufStunden: 14, pufferMin: 10, titel: ['Zur Arbeit fahren'],
         routine: ['Morgen Routine'], arbeit: ['Arbeit'],   // Kalender-Titel
-        aufstehenAb: '19:00' } },                          // ab dann „Aufstehen in …“
+        aufstehenAb: '19:00',                              // ab dann „Aufstehen in …“
+        // Späteste Abfahrt = Arbeitsbeginn − Puffer − (Fahrzeit mit Verkehr + Fußweg), Summe auf Vielfache von rundenMin aufgerundet
+        spaetest: { an: true, fussMin: 10, pufferMin: 5, rundenMin: 15 } } },
     { modul: 'fahrzeit', name: 'Fahrzeit mit Stau', an: true, pos: 'ul', nacht: false, optionen: { stauAbMin: 5, dichtAbMin: 15 } },
   ],
 
@@ -552,7 +562,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], schnee:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -947,12 +957,13 @@ const MODULE = {
         `<div class="abf ${klasse}"><div class="abf-label">${label}${DATEN.demo ? ' · Demo' : ''}</div><div class="abf-haupt">${haupt}</div></div>`;
 
       // Morgens: Routine hat begonnen, Arbeit noch nicht
-      const start = heute.routine || (heute.fahren && new Date(heute.fahren - 90 * 60000));
-      const ende = heute.arbeit || (heute.fahren && new Date(+heute.fahren + 60 * 60000));
-      if (heute.fahren && start && n >= start && n < ende) {
-        const rest = Math.ceil((heute.fahren - n) / 60000);
+      const fahren = fahrenZeit(heute);
+      const start = heute.routine || (fahren && new Date(fahren - 90 * 60000));
+      const ende = heute.arbeit || (fahren && new Date(+fahren + 60 * 60000));
+      if (fahren && start && n >= start && n < ende) {
+        const rest = Math.ceil((fahren - n) / 60000);
         return kasten('Zur Arbeit fahren',
-          `${hm(heute.fahren)} <i>·</i> <b>${rest <= 0 ? 'jetzt' : 'in ' + dauer(rest)}</b>`,
+          `${hm(fahren)} <i>·</i> <b>${rest <= 0 ? 'jetzt' : 'in ' + dauer(rest)}</b>`,
           rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '');
       }
       // Abends (ab 19:00) bis zum Beginn der Routine: Aufstehen
@@ -1179,14 +1190,28 @@ const textFolie = (label, text, s, klasse = 'kz-weiss') =>
   ({ h: folie(`<div class="k-label">${label}</div><div class="kz-t kz-frei ${klasse}">${esc(text)}</div>`), s });
 
 /* Losfahren / Aufstehen: gleiche Logik wie das Modul, aber als Daten */
+/* Zahnrad-Werte gehen vor CONFIG */
+function spaetestCfg(){
+  const c = CONFIG.module.find(m => m.modul === 'abfahrt').optionen.spaetest, e = EINST.sp || {};
+  return { an: e.an ?? c.an, fussMin: e.fuss ?? c.fussMin, pufferMin: e.puffer ?? c.pufferMin, rundenMin: e.runden ?? c.rundenMin };
+}
+/* Späteste Abfahrt aus Arbeitsbeginn und aktueller Fahrzeit; ohne Fahrzeit (kein TomTom, zu alt) gilt der Kalendertermin „Zur Arbeit fahren“ */
+function fahrenZeit(heute){
+  const c = spaetestCfg(), f = DATEN.fahrt;
+  if (!c.an || !heute.arbeit || !f || Date.now() - f.stand > 2 * 3600e3) return heute.fahren;
+  let min = Math.ceil(f.sek / 60) + c.fussMin;
+  if (c.rundenMin > 0) min = Math.ceil(min / c.rundenMin) * c.rundenMin;
+  return new Date(+heute.arbeit - (c.pufferMin + min) * 60000);
+}
 function abfahrtInfo(opt){
   if (!DATEN.termine) return null;
   const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
-  const start = heute.routine || (heute.fahren && new Date(heute.fahren - 90 * 60000));
-  const ende = heute.arbeit || (heute.fahren && new Date(+heute.fahren + 60 * 60000));
-  if (heute.fahren && start && n >= start && n < ende) {
-    const rest = Math.ceil((heute.fahren - n) / 60000);
-    return { label: 'Zur Arbeit fahren', zeit: heute.fahren, rest, wecken: false, klasse: rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '' };
+  const fahren = fahrenZeit(heute);
+  const start = heute.routine || (fahren && new Date(fahren - 90 * 60000));
+  const ende = heute.arbeit || (fahren && new Date(+fahren + 60 * 60000));
+  if (fahren && start && n >= start && n < ende) {
+    const rest = Math.ceil((fahren - n) / 60000);
+    return { label: 'Zur Arbeit fahren', zeit: fahren, rest, wecken: false, klasse: rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '' };
   }
   let wecken = null;
   if (heute.routine && n < heute.routine && heute.routine.getHours() < 12) wecken = heute.routine;
@@ -1865,6 +1890,13 @@ $('#modus').addEventListener('click', e => {
 });
 
 /* ---------- Einstellungs-Panel ---------- */
+function fuelleSpaetest(){
+  const c = spaetestCfg();
+  $('#eSpAn').checked = c.an; $('#eSpFuss').value = c.fussMin; $('#eSpPuffer').value = c.pufferMin; $('#eSpRunden').value = String(c.rundenMin);
+  const f = DATEN.fahrt, h = tagesPlan(new Date(), modulDef('abfahrt').optionen);
+  $('#spInfo').textContent = 'Los = Arbeitsbeginn − Puffer − (Fahrzeit mit Verkehr + Fußweg, aufgerundet). Ohne Fahrzeit (TomTom) oder Arbeitstermin gilt der Kalendertermin „Zur Arbeit fahren“.'
+    + (f && h.arbeit && Date.now() - f.stand <= 2 * 3600e3 ? ` Jetzt: Fahrt ${Math.round(f.sek / 60)} Min → los um ${hm(fahrenZeit(h))}.` : '');
+}
 function cdZeile(liste, o = {}, urlaub = false){
   const d = document.createElement('div'); d.className = 'cd-zeile';
   d.innerHTML = `<input type="text" class="cd-n" maxlength="40" autocomplete="off" aria-label="Name" placeholder="${urlaub ? 'Name (optional)' : 'Name, z. B. Geburtstag'}" value="${esc(o.name || '')}">`
@@ -1908,7 +1940,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  fuelleCountdown();
+  fuelleCountdown(); fuelleSpaetest();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -1979,6 +2011,7 @@ function uebernehmen(){
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
   EINST.schnee = $('#eSchnee').checked;
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
+  EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
   EINST.cdEvent = $('#eCdEvent').checked; EINST.cdUrlaub = $('#eCdUrlaub').checked;
   const t = Number($('#eTakt').value), tg = $('#eTag').value;

@@ -424,7 +424,7 @@ body.editor #bedienung{display:none}
 
     <h3>Anzeige</h3>
     <div class="p-zeile"><span>Pixel-Shift (OLED-Schutz)</span><input type="checkbox" id="ePixel"></div>
-    <div class="p-zeile"><span>Schnee im Dezember</span><input type="checkbox" id="eSchnee" aria-label="Schnee im Dezember"></div>
+    <div class="p-zeile"><span>Schnee im Winter (Dezember bis Februar)</span><input type="checkbox" id="eSchnee" aria-label="Schnee im Winter"></div>
     <div class="p-zeile"><span>QR-Code bei Zitaten</span><input type="checkbox" id="eQr"></div>
     <div class="p-zeile"><span>Sekunden anzeigen</span><input type="checkbox" id="eSek"></div>
 
@@ -464,7 +464,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.31.0 · 14.12.2026',
+  version: '0.31.1 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -521,8 +521,8 @@ const CONFIG = {
   // Er schaltet sich auch selbst, solange ein ganztägiger Kalendertermin mit diesem Wort läuft.
   urlaub: { module: ['uhr', 'wetter'], kalenderWort: 'Urlaub' },
 
-  // Schnee: nur in diesem Monat (12 = Dezember), im Zahnrad abschaltbar
-  schnee: { monat: 12 },
+  // Schnee: nur in diesen Monaten (12 = Dezember, 1 = Januar, 2 = Februar), im Zahnrad abschaltbar
+  schnee: { monate: [12, 1, 2] },
 
   // OLED-Schutz
   pixelShift: { an: true, sekunden: 90, maxPx: 4, nachtMaxPx: 10 },   // nachts mehr, weil die große Uhr lange steht
@@ -1502,7 +1502,7 @@ function modusAusBefehl(b){
   if (alle[x]) return x;
   return Object.keys(alle).find(id => slug(alle[id].name) === x) || null;
 }
-/* ---------- Schnee im Dezember: langsam fallend, drei Tiefenebenen (feine, mittlere und große weiche Flocken) ----------
+/* ---------- Schnee im Winter (Dezember bis Februar): langsam fallend, drei Tiefenebenen (feine, mittlere und große weiche Flocken) ----------
    Eigenes Canvas hinter allem, ca. 30 Bilder/s, vorgezeichnete Flocken; pausiert bei Abwesenheit, im Editor und wenn die Seite verdeckt ist. */
 const SCHNEE = { c: null, x: null, flocken: [], lauf: false, letzt: 0, w: 0, h: 0, u: 1, sprite: [] };
 const SCHNEE_EBENEN = [   // Anteil, Radius px, Fallgeschwindigkeit px/s, Schwingung px, Deckkraft, weich
@@ -1510,7 +1510,7 @@ const SCHNEE_EBENEN = [   // Anteil, Radius px, Fallgeschwindigkeit px/s, Schwin
   { anteil: .36, r: [2.8, 5],    v: [26, 40], sw: [10, 22], a: [.55, .9],  weich: 0 },
   { anteil: .14, r: [9, 20],     v: [40, 62], sw: [18, 36], a: [.2, .4],   weich: 1 },
 ];
-const schneeAn = () => (EINST.schnee ?? true) && new Date().getMonth() + 1 === CONFIG.schnee.monat;
+const schneeAn = () => (EINST.schnee ?? true) && CONFIG.schnee.monate.includes(new Date().getMonth() + 1);
 function schneeSprite(weich){
   const d = 64, c = document.createElement('canvas'); c.width = c.height = d;
   const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31);

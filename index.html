@@ -463,7 +463,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.30.0 · 13.12.2026',
+  version: '0.30.1 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -506,7 +506,7 @@ const CONFIG = {
   //  datum: false = Uhr ohne Datum · termineHeute = nur heutige Termine, keine ganztägigen · aufstehenNur = bei „Aufstehen“ kein „Zur Arbeit fahren“
   profile: {
     standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'] },
-    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'countdown'] },
+    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'countdown'] },
     eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'zitat'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown'],
                 datum: false, termineHeute: true, aufstehenNur: true },

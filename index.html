@@ -491,7 +491,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.35.0 · 14.12.2026',
+  version: '0.35.1 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1263,6 +1263,7 @@ function schlafInfo(){
   const opt = modulDef('abfahrt').optionen, c = schlafCfg(), n = new Date(), m = new Date(n); m.setDate(n.getDate() + 1);
   const heute = tagesPlan(n, opt), r = (heute.routine && n < +heute.routine + 3600e3 && heute.routine.getHours() < 12) ? heute.routine : tagesPlan(m, opt).routine;
   if (!r) return null;
+  if (alleUrlaube().some(u => tageBis(u.von) <= tageBis(r) && tageBis(r) <= tageBis(u.bis))) return null;   // Urlaub am Tag der Routine
   const zeit = new Date(+r - c.stunden * 3600e3), rest = Math.ceil((zeit - n) / 60000);
   if (n >= +zeit + c.fensterMin * 60000 || n >= r) return null;
   return { zeit, rest, klasse: rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '' };

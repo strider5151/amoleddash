@@ -152,7 +152,13 @@ body.k-uebersicht #k-flaeche,body.k-uebersicht #k-kopf{display:none}   /* Übers
 body.k-kopf-weg #k-kopf{visibility:hidden}
 #k-kopf .akku{font-size:7vmin}
 #k-uhr{margin-left:auto;font-size:9vmin;font-weight:400;line-height:1;letter-spacing:.02em}
-body.k-qr #k-kopf{display:none}
+body.k-qr #k-kopf,body.k-bild #k-kopf{display:none}
+body.k-bild #k-seite{left:0;top:0;transform:none;width:100%!important;height:100%}
+body.k-bild .k-fit,body.k-bild .k-in{height:100%}
+.bild-r{display:flex;gap:2vmin;width:100%;height:100%}
+.bild-b{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center}
+.bild-b img{width:100%;height:100%;object-fit:contain;border-radius:2vmin}
+.bild-n{position:absolute;left:1vmin;bottom:1vmin;max-width:94%;padding:.5vmin 2vmin;border-radius:1.6vmin;background:rgba(102,51,204,.92);color:#fff;font-size:4.4vmin;font-weight:600;line-height:1.25;text-align:left}
 #k-flaeche{position:relative;flex:1;min-height:0}
 #k-seite{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 /* Fortschritt wie bei einer Story: ein Strich je Folie, die aktuelle füllt sich */
@@ -408,6 +414,13 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>„Jetzt“ anzeigen für (Min)</span><input type="number" id="eSchlFenster" min="5" max="180" step="5" aria-label="Fenster in Minuten"></div>
     <p class="hinweis">Seite „Schlafen gehen in“ im Karussell, nur abends. Zeit = Beginn der Morgen Routine − Schlafdauer.</p>
 
+    <h3>Bilder (Ende jeder Runde)</h3>
+    <div class="p-zeile"><span>Meme-Vorlagen (Imgflip, beliebteste)</span><input type="checkbox" id="eBFlip" aria-label="Meme-Vorlagen"></div>
+    <div class="p-zeile"><span>Katzenbilder</span><input type="checkbox" id="eBKatze" aria-label="Katzenbilder"></div>
+    <div class="p-zeile"><span>Gaming-Memes</span><input type="checkbox" id="eBGaming" aria-label="Gaming-Memes"></div>
+    <div class="p-zeile"><span>Namen der Vorlage unten links zeigen</span><input type="checkbox" id="eBName" aria-label="Namen zeigen"></div>
+    <p class="hinweis">Je Runde ein Bild, im Querformat bei Hochkant-Bildern zwei nebeneinander. Wird mit der Seite „Bild“ je Modus ein- und ausgeschaltet. NSFW-Bilder werden herausgefiltert.</p>
+
     <h3>Countdown</h3>
     <div class="p-zeile"><span>Countdown zu Events zeigen</span><input type="checkbox" id="eCdEvent" aria-label="Countdown zu Events"></div>
     <div id="cdEvents"></div>
@@ -478,7 +491,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.34.0 · 14.12.2026',
+  version: '0.35.0 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -507,7 +520,7 @@ const CONFIG = {
   // Anzeige: 'auto' | 'nacht' | 'karussell' | 'info' (Übersicht) – gilt, bis am Schalter etwas anderes gewählt wird
   standardModus: 'karussell',
   karussell: { sekunden: 13, wahl: [5, 8, 10, 13, 15, 20, 30, 60], autoTag: 'karussell',
-    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'ps5', 'countdown', 'uebersicht'],   // Übersicht bleibt immer die letzte Seite
+    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'ps5', 'countdown', 'bild', 'uebersicht'],   // Bild und Übersicht bleiben immer die letzte Seite
     termine: 4, stunden: 3 },
   // Zusätzliche Karussell-Seiten (im Zahnrad abwählbar). abends = nur im Abendfenster.
   inhalte: {
@@ -518,6 +531,7 @@ const CONFIG = {
     kompliment: { name: 'Kompliment', an: true, abends: true },
     schlafen:   { name: 'Schlafen gehen in', an: true, abends: true },
     ps5:        { name: 'PS5 (Uhr + Schlafen gehen)', an: true },
+    bild:       { name: 'Bild (Meme, Katze, Gaming)', an: true },
     countdown:  { name: 'Countdown', an: true },
     uebersicht: { name: 'Übersicht', an: true },
   },
@@ -527,11 +541,11 @@ const CONFIG = {
   // Modi: Auswahl der Karussell-Seiten (im Zahnrad veränderbar, eigene Modi anlegbar). Befehl: #b=<id>
   //  datum: false = Uhr ohne Datum · termineHeute = nur heutige Termine, keine ganztägigen · aufstehenNur = bei „Aufstehen“ kein „Zur Arbeit fahren“
   profile: {
-    standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'uebersicht'] },
-    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'countdown', 'uebersicht'] },
+    standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'bild', 'uebersicht'] },
+    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'countdown', 'bild', 'uebersicht'] },
     ps5:      { name: 'PS5',      seiten: ['ps5'], keineNacht: true },   // statisch: große Uhr + Schlafen gehen in, kein Karussell, kein Nachtmodus
     eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'zitat'] },
-    urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'uebersicht'],
+    urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'bild', 'uebersicht'],
                 datum: false, termineHeute: true, aufstehenNur: true },
   },
   // QR-Code beim Zitat: führt auf t.html (gleiches Repo), dort Kopieren / Teilen
@@ -573,7 +587,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], bild:null, bildGesehen:[], schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -581,7 +595,7 @@ delete EINST.cdName; delete EINST.cdDatum;
 /* Neue Standard-Seiten (Countdown, Übersicht, Schlafen) auch in bereits im Zahnrad gespeicherten Modi ergänzen, einmalig je Seite */
 {
   EINST.seitenMig = EINST.seitenMig || []; let neu = false;
-  for (const id of ['countdown', 'uebersicht', 'schlafen']) {
+  for (const id of ['countdown', 'uebersicht', 'schlafen', 'bild']) {
     if (EINST.seitenMig.includes(id)) continue;
     for (const [mid, o] of Object.entries(EINST.modi || {}))
       if (CONFIG.profile[mid] && CONFIG.profile[mid].seiten.includes(id) && Array.isArray(o.seiten) && !o.seiten.includes(id)) o.seiten.push(id);
@@ -1254,6 +1268,55 @@ function schlafInfo(){
   return { zeit, rest, klasse: rest <= 5 ? 'jetzt' : rest <= 15 ? 'bald' : '' };
 }
 
+/* ---------- Bilder: Meme-Vorlagen (Imgflip), Katzen (TheCatAPI), Gaming-Memes (meme-api.com, ohne NSFW) ----------
+   Pool wird täglich geladen und gemerkt; je Runde ein Bild, die letzten 40 kommen nicht wieder. Fehlende Quellen werden still übersprungen. */
+const BILD = { pool: null, laedt: false, wahl: null, zeigt: false, bad: {} };
+const BILD_SPEICHER = 'opd.bilder.v1', BILD_SPERRE = /sex|porn|nud[ei]|nsfw|naked|tits|boob|\bass\b|penis|dick|cock|vagina|hentai|lewd|thicc|onlyfans|gore|rape|erotic|fetish|strip/i;
+function bildCfg(){ const e = EINST.bild || {}; return { flip: e.flip ?? true, katze: e.katze ?? true, gaming: e.gaming ?? true, name: e.name ?? true }; }
+const bildKey = () => { const c = bildCfg(); return [c.flip, c.katze, c.gaming].join(); };
+async function bildJson(url){
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function holeBilder(){
+  if (BILD.laedt) return;
+  try {
+    const c = JSON.parse(localStorage.getItem(BILD_SPEICHER));
+    if (c && c.key === bildKey() && Date.now() - c.t < 24 * 3600e3 && c.items.length) { BILD.pool = c.items; return; }
+  } catch(e) {}
+  BILD.laedt = true;
+  const cfg = bildCfg(), items = [];
+  const quellen = [];
+  if (cfg.flip) quellen.push(bildJson('https://api.imgflip.com/get_memes').then(j => j.data.memes.forEach(m =>
+    items.push({ id: 'f' + m.id, q: 'flip', url: m.url, name: m.name, w: m.width, h: m.height }))));
+  if (cfg.katze) quellen.push(bildJson('https://api.thecatapi.com/v1/images/search?limit=10&mime_types=jpg,png').then(j => j.forEach(m =>
+    items.push({ id: 'k' + m.id, q: 'katze', url: m.url, name: '', w: m.width, h: m.height }))));
+  if (cfg.gaming) quellen.push(bildJson('https://meme-api.com/gimme/gamingmemes/20').then(j => (j.memes || []).forEach(m => {
+    if (!m.nsfw && !m.spoiler && /^https:\/\/i\.(redd\.it|imgur\.com)\//.test(m.url || '')) items.push({ id: 'g' + m.url, q: 'gaming', url: m.url, name: m.title || '' });
+  })));
+  await Promise.allSettled(quellen);
+  BILD.laedt = false;
+  const ok = items.filter(x => !BILD_SPERRE.test(x.name || '') && !BILD.bad[x.id]);
+  if (!ok.length) return;
+  BILD.pool = ok;
+  try { localStorage.setItem(BILD_SPEICHER, JSON.stringify({ key: bildKey(), t: Date.now(), items: ok })); } catch(e) {}
+  zeichneAlles();
+}
+function waehleBilder(){
+  const gesehen = EINST.bildGesehen || [], frei = BILD.pool.filter(x => !BILD.bad[x.id] && !gesehen.includes(x.id));
+  const pool = frei.length ? frei : BILD.pool.filter(x => !BILD.bad[x.id]);
+  if (!pool.length) return [];
+  const quellen = [...new Set(pool.map(x => x.q))], q = quellen[Math.floor(Math.random() * quellen.length)];
+  const liste = pool.filter(x => x.q === q), a = liste[Math.floor(Math.random() * liste.length)], wahl = [a];
+  const hoch = x => x.w && x.h && x.h > x.w * 1.1;
+  if (quer() && hoch(a)) { const rest = pool.filter(x => x !== a && hoch(x)); if (rest.length) wahl.push(rest[Math.floor(Math.random() * rest.length)]); }
+  EINST.bildGesehen = gesehen.concat(wahl.map(x => x.id)).slice(-40); schreibEinst(EINST);
+  wahl.forEach(x => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = x.url; });
+  return wahl;
+}
+function bildFehler(id){ BILD.bad[id] = 1; BILD.wahl = null; zeichneAlles(); }
+
 /* Jede Seite liefert eine Folie (Text) oder mehrere (Liste); {h, s} = Folie mit eigener Dauer in Sekunden */
 const SEITEN = {
   uhr(){
@@ -1357,6 +1420,16 @@ const SEITEN = {
   positiv(){ return [textFolie('Abendfrage', 'Was war heute positiv?', 8), textFolie('Denkhilfe', desTages(POSITIV_HINWEISE, 4), 7, 'kz-warm')]; },
   kompliment(){ return textFolie('Für dich', desTages(KOMPLIMENTE, 7), undefined, 'kz-warm'); },
   /* Schlafen gehen: Beginn der nächsten „Morgen Routine“ − Schlafdauer; im Fenster danach „Jetzt“ (Farbe wie Losfahren) */
+  /* Ein Bild (oder im Querformat bei zwei Hochkant-Bildern zwei) am Ende jeder Runde: Meme-Vorlagen, Katzen, Gaming */
+  bild(){
+    if (!BILD.pool) { holeBilder(); return ''; }
+    if (!BILD.wahl) BILD.wahl = waehleBilder();
+    if (!BILD.wahl.length) return '';
+    const namen = bildCfg().name;
+    const b = BILD.wahl.map(x => `<div class="bild-b"><img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" onerror="bildFehler('${esc(x.id)}')">`
+      + (namen && x.name ? `<div class="bild-n">${esc(x.name)}</div>` : '') + `</div>`).join('');
+    return { h: folie(`<div class="bild-r">${b}</div>`), bild: true };
+  },
   /* PS5-Modus: eine feste Ansicht (große Uhr, darunter „Schlafen gehen in …“) */
   ps5(){
     const n = new Date(), i = schlafInfo();
@@ -1435,10 +1508,10 @@ async function kopiere(text){
 const KARUSSELL = { id: null, i: 0, seit: 0, html: '', folge: [], fitKey: '', mix: null };
 /* Zufällige Reihenfolge: jede Runde neu mischen; die eben gezeigte Seite kommt ans Ende (nie zweimal hintereinander) */
 function mische(zuletzt){
-  const a = CONFIG.karussell.seiten.filter(s => s !== zuletzt && s !== 'uebersicht');
+  const ENDE = ['bild', 'uebersicht'], a = CONFIG.karussell.seiten.filter(s => s !== zuletzt && !ENDE.includes(s));
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  if (zuletzt && zuletzt !== 'uebersicht') a.push(zuletzt);
-  if (CONFIG.karussell.seiten.includes('uebersicht')) a.push('uebersicht');
+  if (zuletzt && !ENDE.includes(zuletzt)) a.push(zuletzt);
+  for (const e of ENDE) if (CONFIG.karussell.seiten.includes(e)) a.push(e);
   KARUSSELL.mix = a;
 }
 function neueRunde(){
@@ -1520,6 +1593,8 @@ function zeichneKarussell(){
   }
   const cur = folge[k];
   document.body.classList.toggle('k-uebersicht', !!cur.uebersicht);
+  document.body.classList.toggle('k-bild', !!cur.bild);
+  if (cur.bild) BILD.zeigt = true; else if (BILD.zeigt) { BILD.zeigt = false; BILD.wahl = null; }   // nach dem Bild beim nächsten Mal neues wählen
   document.body.classList.toggle('k-qr', !!cur.qr);        // QR-Code im Vollbild ohne Kopfzeile
   const akku = modulDef('akku');
   const akkuHtml = akku && sichtbar(akku) ? MODULE.akku.render(akku.optionen) : '';
@@ -1939,6 +2014,7 @@ $('#modus').addEventListener('click', e => {
 });
 
 /* ---------- Einstellungs-Panel ---------- */
+function fuelleBild(){ const c = bildCfg(); $('#eBFlip').checked = c.flip; $('#eBKatze').checked = c.katze; $('#eBGaming').checked = c.gaming; $('#eBName').checked = c.name; }
 function fuelleSchlafen(){ const c = schlafCfg(); $('#eSchlStd').value = c.stunden; $('#eSchlFenster').value = c.fensterMin; }
 function fuelleSpaetest(){
   const c = spaetestCfg();
@@ -1990,7 +2066,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen();
+  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleBild();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -2061,6 +2137,8 @@ function uebernehmen(){
   if (route !== [EINST.tomtom, EINST.start, EINST.ziel].join('|')) { DATEN.fahrt = null; delete DATEN.fehler.fahrt; }
   EINST.schnee = $('#eSchnee').checked;
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
+  { const alt = bildKey(); EINST.bild = { flip: $('#eBFlip').checked, katze: $('#eBKatze').checked, gaming: $('#eBGaming').checked, name: $('#eBName').checked };
+    if (bildKey() !== alt) { BILD.pool = null; BILD.wahl = null; try { localStorage.removeItem(BILD_SPEICHER); } catch(e) {} } }
   EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)) };
   EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
@@ -2096,7 +2174,7 @@ $('#speichern').addEventListener('click', () => { uebernehmen(); ladeWennWartet(
 /* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
 let modiEntwurf = {}, modiAktuell = 'standard';
 const SEITEN_NAMEN = { uhr: 'Uhr', wetter: 'Wetter', termine: 'Termine', abfahrt: 'Aufstehen / Losfahren', fahrzeit: 'Fahrzeit', zitat: 'Zitat des Tages (mit QR-Code)',
-  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
+  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', bild: 'Bild (Meme, Katze, Gaming)', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
 function fuelleModiListen(){
   const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
   $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;
@@ -2421,12 +2499,14 @@ zeigeModus();
 ladePos();
 zeichneAlles();
 holeWetter();
+holeBilder();
 holeTermine();
 holeFahrt();
 setInterval(zeichneAlles, 1000);
 setInterval(holeFahrt, CONFIG.fahrtAktualisierenMin * 60000);
 setInterval(holeWetter, CONFIG.wetterAktualisierenMin * 60000);
 setInterval(holeTermine, CONFIG.kalender.aktualisierenMin * 60000);
+setInterval(() => { if (!BILD.pool) holeBilder(); }, 30 * 60000);
 setInterval(pixelShift, CONFIG.pixelShift.sekunden * 1000);
 setInterval(pruefeUpdate, CONFIG.updatePruefenMin * 60000);
 setTimeout(pruefeUpdate, 15000);

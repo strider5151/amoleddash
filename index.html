@@ -212,6 +212,7 @@ body.k-qr #k-kopf{display:none}
 .ab-o{font-weight:500;color:var(--akzent);line-height:1;white-space:nowrap}
 .ab-o.bald{color:var(--warn)}
 .ab-o.jetzt{color:var(--alarm)}
+.ps5-s{font-size:.22em;font-weight:400;margin-top:.5em;white-space:nowrap}.ps5-s b{font-weight:600}
 .ab-u{font-size:.62em;font-weight:300;margin-top:.1em}
 .dh b{font-weight:500}
 .dh small{font-size:.38em;font-weight:400;color:var(--dim);margin:0 .14em 0 .06em}
@@ -477,7 +478,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.33.0 · 14.12.2026',
+  version: '0.34.0 · 14.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -506,7 +507,7 @@ const CONFIG = {
   // Anzeige: 'auto' | 'nacht' | 'karussell' | 'info' (Übersicht) – gilt, bis am Schalter etwas anderes gewählt wird
   standardModus: 'karussell',
   karussell: { sekunden: 13, wahl: [5, 8, 10, 13, 15, 20, 30, 60], autoTag: 'karussell',
-    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'countdown', 'uebersicht'],   // Übersicht bleibt immer die letzte Seite
+    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'ps5', 'countdown', 'uebersicht'],   // Übersicht bleibt immer die letzte Seite
     termine: 4, stunden: 3 },
   // Zusätzliche Karussell-Seiten (im Zahnrad abwählbar). abends = nur im Abendfenster.
   inhalte: {
@@ -516,6 +517,7 @@ const CONFIG = {
     positiv:    { name: 'Was war heute positiv?', an: true, abends: true },
     kompliment: { name: 'Kompliment', an: true, abends: true },
     schlafen:   { name: 'Schlafen gehen in', an: true, abends: true },
+    ps5:        { name: 'PS5 (Uhr + Schlafen gehen)', an: true },
     countdown:  { name: 'Countdown', an: true },
     uebersicht: { name: 'Übersicht', an: true },
   },
@@ -527,6 +529,7 @@ const CONFIG = {
   profile: {
     standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'uebersicht'] },
     arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'countdown', 'uebersicht'] },
+    ps5:      { name: 'PS5',      seiten: ['ps5'], keineNacht: true },   // statisch: große Uhr + Schlafen gehen in, kein Karussell, kein Nachtmodus
     eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'zitat'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'uebersicht'],
                 datum: false, termineHeute: true, aufstehenNur: true },
@@ -1354,6 +1357,13 @@ const SEITEN = {
   positiv(){ return [textFolie('Abendfrage', 'Was war heute positiv?', 8), textFolie('Denkhilfe', desTages(POSITIV_HINWEISE, 4), 7, 'kz-warm')]; },
   kompliment(){ return textFolie('Für dich', desTages(KOMPLIMENTE, 7), undefined, 'kz-warm'); },
   /* Schlafen gehen: Beginn der nächsten „Morgen Routine“ − Schlafdauer; im Fenster danach „Jetzt“ (Farbe wie Losfahren) */
+  /* PS5-Modus: eine feste Ansicht (große Uhr, darunter „Schlafen gehen in …“) */
+  ps5(){
+    const n = new Date(), i = schlafInfo();
+    const z = !i ? '' : i.rest <= 0 ? `Schlafen gehen: <b>jetzt</b>` : `Schlafen gehen in <b>${i.rest < 60 ? i.rest + ' Min' : Math.floor(i.rest / 60) + ':' + zwei(i.rest % 60) + ' Std'}</b> · ${hm(i.zeit)}`;
+    return folie(`<div class="uz"><span>${zwei(n.getHours())}</span><i>:</i><span>${zwei(n.getMinutes())}</span></div>`
+      + (z ? `<div class="ps5-s ab-o ${i.klasse}">${z}</div>` : ''));
+  },
   schlafen(){
     const i = schlafInfo(); if (!i) return '';
     const oben = i.rest <= 0 ? '<b>jetzt</b>' : '<small>in</small>' + dauerHtml(i.rest);
@@ -1847,6 +1857,7 @@ function nachtStart(n){
 function istNacht(){
   if (imEditor()) return false;
   if (modus() !== 'auto') return modus() === 'nacht';
+  if ((profilDef() || {}).keineNacht) return false;
   if (Date.now() < EINST.nachtAus) return false;          // „Guten Morgen“ hat die Nacht beendet
   const n = new Date(), ende = nachtEnde(n);
   if (n < nachtStart(n) || n >= ende.zeit) return false;
@@ -2085,7 +2096,7 @@ $('#speichern').addEventListener('click', () => { uebernehmen(); ladeWennWartet(
 /* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
 let modiEntwurf = {}, modiAktuell = 'standard';
 const SEITEN_NAMEN = { uhr: 'Uhr', wetter: 'Wetter', termine: 'Termine', abfahrt: 'Aufstehen / Losfahren', fahrzeit: 'Fahrzeit', zitat: 'Zitat des Tages (mit QR-Code)',
-  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
+  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
 function fuelleModiListen(){
   const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
   $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;

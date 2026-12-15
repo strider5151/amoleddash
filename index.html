@@ -118,7 +118,7 @@ body.zeiger{cursor:default}
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
-body.nacht #schnee{opacity:.45}
+body.nacht #schnee{display:none!important}
 body.editor #schnee{display:none!important}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
@@ -491,7 +491,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.35.1 · 14.12.2026',
+  version: '0.35.2 · 15.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1141,6 +1141,7 @@ function zeichneAlles(){
     x.el.hidden = !sichtbar(x.def);
   }
   pruefeNacht();
+  schneePruefen();                      // nach der Nacht-Prüfung: nachts nie Schnee
   zeichneKarussell();
   passeUhr();
   const info = Object.values(DATEN.fehler);
@@ -1704,7 +1705,7 @@ function schneeRahmen(ts){
   x.globalAlpha = 1;
 }
 function schneePruefen(){
-  const soll = schneeAn() && !document.body.classList.contains('abwesend') && !imEditor();
+  const soll = schneeAn() && !document.body.classList.contains('abwesend') && !document.body.classList.contains('nacht') && !imEditor();
   if (soll === SCHNEE.lauf) return;
   if (soll) {
     if (!SCHNEE.c) {

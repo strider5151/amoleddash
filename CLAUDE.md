@@ -32,7 +32,7 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - Losfahren: `fahrenZeit`/`spaetestCfg` (späteste Abfahrt = Arbeitsbeginn − Puffer − aufgerundet(Fahrzeit mit Verkehr + Fußweg); Werte im Zahnrad `EINST.sp`; ohne Fahrzeit gilt der Kalendertermin „Zur Arbeit fahren“).
 - Nacht: `pruefeNacht`, `istNacht`, `nachtStart`, `nachtEnde` (Ende = Beginn Termin „Morgen Routine“, sonst `CONFIG.nacht.bis`).
 - Strom-Automatik: `stromStart`, `pruefeStrom` (Ladekabel 2 min ab = abwesend → schwarz, keine Abrufe; Fully schaltet Display aus).
-- Schnee: `schneePruefen`/`schneeRahmen` (Canvas `#schnee` hinter allem, nur in den Monaten `CONFIG.schnee.monate` (Dez–Feb), Schalter im Zahnrad `EINST.schnee`; pausiert bei Abwesenheit/Editor, nachts gedimmt).
+- Schnee: `schneePruefen`/`schneeRahmen` (Canvas `#schnee` hinter allem, nur in den Monaten `CONFIG.schnee.monate` (Dez–Feb), Schalter im Zahnrad `EINST.schnee`; pausiert bei Abwesenheit/Editor, nachts nie).
 - `pruefeUpdate` – Selbst-Update über `version`.
 - Zahnrad/Editor: `oeffnePanel`, `uebernehmen`, `fuelleModiListen`, `speichereModus`, Drag & Drop (`zugEnde`, `fertigGezogen`, `fingerHoch`).
 - Texte am Ende: `ZITATE`, `MOTIVATION`, `KOMPLIMENTE`, `DANK_HINWEISE`, `POSITIV_HINWEISE` (`desTages` wählt täglich ohne Wiederholung). Zitate nur mit sicherer Zuordnung.

@@ -118,7 +118,7 @@ body.zeiger{cursor:default}
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
-body.nacht #schnee{display:none!important}
+body.nacht #schnee,body.k-bild #schnee{display:none!important}
 body.editor #schnee{display:none!important}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
 body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
@@ -414,6 +414,15 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>„Jetzt“ anzeigen für (Min)</span><input type="number" id="eSchlFenster" min="5" max="180" step="5" aria-label="Fenster in Minuten"></div>
     <p class="hinweis">Seite „Schlafen gehen in“ im Karussell, nur abends. Zeit = Beginn der Morgen Routine − Schlafdauer.</p>
 
+    <h3>Eigene Fotos &amp; Bilderrahmen</h3>
+    <div class="p-zeile"><span id="fotoAnz">Fotos auf diesem Gerät</span></div>
+    <div class="knoepfe"><button type="button" class="knopf" id="fotoNeu">+ Fotos hinzufügen</button><button type="button" class="knopf" id="fotoWeg">Alle löschen</button></div>
+    <input type="file" id="fotoDatei" accept="image/*" multiple hidden>
+    <div class="p-zeile"><span>Bilderrahmen: eigene Fotos</span><input type="checkbox" id="eRFoto" aria-label="Rahmen eigene Fotos"></div>
+    <div class="p-zeile"><span>Bilderrahmen: Memes, Katzen, Gaming</span><input type="checkbox" id="eRBild" aria-label="Rahmen Memes"></div>
+    <div class="p-zeile"><span>Bild wechselt alle</span><select id="eRSek" aria-label="Wechselzeit"><option value="15">15 Sek</option><option value="30">30 Sek</option><option value="60">1 Min</option><option value="120">2 Min</option><option value="300">5 Min</option></select></div>
+    <p class="hinweis">Fotos bleiben nur auf diesem Handy (verkleinert gespeichert). Je Runde ein Foto über die Seite „Eigenes Foto“; Modus „Bilderrahmen“ (Alexa: dash-rahmen) zeigt Vollbild im Wechsel, nachts nur die Uhr.</p>
+
     <h3>Bilder (Ende jeder Runde)</h3>
     <div class="p-zeile"><span>Meme-Vorlagen (Imgflip, beliebteste)</span><input type="checkbox" id="eBFlip" aria-label="Meme-Vorlagen"></div>
     <div class="p-zeile"><span>Katzenbilder</span><input type="checkbox" id="eBKatze" aria-label="Katzenbilder"></div>
@@ -491,7 +500,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.35.2 · 15.12.2026',
+  version: '0.36.0 · 16.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -520,7 +529,7 @@ const CONFIG = {
   // Anzeige: 'auto' | 'nacht' | 'karussell' | 'info' (Übersicht) – gilt, bis am Schalter etwas anderes gewählt wird
   standardModus: 'karussell',
   karussell: { sekunden: 13, wahl: [5, 8, 10, 13, 15, 20, 30, 60], autoTag: 'karussell',
-    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'ps5', 'countdown', 'bild', 'uebersicht'],   // Bild und Übersicht bleiben immer die letzte Seite
+    seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'dank', 'positiv', 'kompliment', 'motivation', 'schlafen', 'ps5', 'rahmen', 'countdown', 'foto', 'bild', 'uebersicht'],   // Foto, Bild und Übersicht bleiben immer die letzte Seite
     termine: 4, stunden: 3 },
   // Zusätzliche Karussell-Seiten (im Zahnrad abwählbar). abends = nur im Abendfenster.
   inhalte: {
@@ -532,6 +541,8 @@ const CONFIG = {
     schlafen:   { name: 'Schlafen gehen in', an: true, abends: true },
     ps5:        { name: 'PS5 (Uhr + Schlafen gehen)', an: true },
     bild:       { name: 'Bild (Meme, Katze, Gaming)', an: true },
+    foto:       { name: 'Eigenes Foto', an: true },
+    rahmen:     { name: 'Bilderrahmen', an: true },
     countdown:  { name: 'Countdown', an: true },
     uebersicht: { name: 'Übersicht', an: true },
   },
@@ -541,11 +552,12 @@ const CONFIG = {
   // Modi: Auswahl der Karussell-Seiten (im Zahnrad veränderbar, eigene Modi anlegbar). Befehl: #b=<id>
   //  datum: false = Uhr ohne Datum · termineHeute = nur heutige Termine, keine ganztägigen · aufstehenNur = bei „Aufstehen“ kein „Zur Arbeit fahren“
   profile: {
-    standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'bild', 'uebersicht'] },
-    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'countdown', 'bild', 'uebersicht'] },
+    standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'foto', 'bild', 'uebersicht'] },
+    arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'countdown', 'foto', 'bild', 'uebersicht'] },
+    rahmen:   { name: 'Bilderrahmen', seiten: ['rahmen'] },   // Vollbild-Bilder im Wechsel; nachts gilt der normale Nachtmodus (nur Uhr)
     ps5:      { name: 'PS5',      seiten: ['ps5'], keineNacht: true },   // statisch: große Uhr + Schlafen gehen in, kein Karussell, kein Nachtmodus
     eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'zitat'] },
-    urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'bild', 'uebersicht'],
+    urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'foto', 'bild', 'uebersicht'],
                 datum: false, termineHeute: true, aufstehenNur: true },
   },
   // QR-Code beim Zitat: führt auf t.html (gleiches Repo), dort Kopieren / Teilen
@@ -587,7 +599,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], bild:null, bildGesehen:[], schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -595,7 +607,7 @@ delete EINST.cdName; delete EINST.cdDatum;
 /* Neue Standard-Seiten (Countdown, Übersicht, Schlafen) auch in bereits im Zahnrad gespeicherten Modi ergänzen, einmalig je Seite */
 {
   EINST.seitenMig = EINST.seitenMig || []; let neu = false;
-  for (const id of ['countdown', 'uebersicht', 'schlafen', 'bild']) {
+  for (const id of ['countdown', 'uebersicht', 'schlafen', 'bild', 'foto']) {
     if (EINST.seitenMig.includes(id)) continue;
     for (const [mid, o] of Object.entries(EINST.modi || {}))
       if (CONFIG.profile[mid] && CONFIG.profile[mid].seiten.includes(id) && Array.isArray(o.seiten) && !o.seiten.includes(id)) o.seiten.push(id);
@@ -1272,7 +1284,7 @@ function schlafInfo(){
 
 /* ---------- Bilder: Meme-Vorlagen (Imgflip), Katzen (TheCatAPI), Gaming-Memes (meme-api.com, ohne NSFW) ----------
    Pool wird täglich geladen und gemerkt; je Runde ein Bild, die letzten 40 kommen nicht wieder. Fehlende Quellen werden still übersprungen. */
-const BILD = { pool: null, laedt: false, wahl: null, zeigt: false, bad: {} };
+const BILD = { pool: null, laedt: false, wahl: null, art: null, bad: {} };
 const BILD_SPEICHER = 'opd.bilder.v1', BILD_SPERRE = /sex|porn|nud[ei]|nsfw|naked|tits|boob|\bass\b|penis|dick|cock|vagina|hentai|lewd|thicc|onlyfans|gore|rape|erotic|fetish|strip/i;
 function bildCfg(){ const e = EINST.bild || {}; return { flip: e.flip ?? true, katze: e.katze ?? true, gaming: e.gaming ?? true, name: e.name ?? true }; }
 const bildKey = () => { const c = bildCfg(); return [c.flip, c.katze, c.gaming].join(); };
@@ -1305,11 +1317,12 @@ async function holeBilder(){
   try { localStorage.setItem(BILD_SPEICHER, JSON.stringify({ key: bildKey(), t: Date.now(), items: ok })); } catch(e) {}
   zeichneAlles();
 }
-function waehleBilder(){
-  const gesehen = EINST.bildGesehen || [], frei = BILD.pool.filter(x => !BILD.bad[x.id] && !gesehen.includes(x.id));
-  const pool = frei.length ? frei : BILD.pool.filter(x => !BILD.bad[x.id]);
+const waehleBilder = () => waehle(BILD.pool);
+function waehle(alle, gewicht = {}){
+  const gesehen = EINST.bildGesehen || [], frei = alle.filter(x => !BILD.bad[x.id] && !gesehen.includes(x.id));
+  const pool = frei.length ? frei : alle.filter(x => !BILD.bad[x.id]);
   if (!pool.length) return [];
-  const quellen = [...new Set(pool.map(x => x.q))], q = quellen[Math.floor(Math.random() * quellen.length)];
+  const quellen = [...new Set(pool.map(x => x.q))].flatMap(q => Array(gewicht[q] || 1).fill(q)), q = quellen[Math.floor(Math.random() * quellen.length)];
   const liste = pool.filter(x => x.q === q), a = liste[Math.floor(Math.random() * liste.length)], wahl = [a];
   const hoch = x => x.w && x.h && x.h > x.w * 1.1;
   if (quer() && hoch(a)) { const rest = pool.filter(x => x !== a && hoch(x)); if (rest.length) wahl.push(rest[Math.floor(Math.random() * rest.length)]); }
@@ -1317,7 +1330,48 @@ function waehleBilder(){
   wahl.forEach(x => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = x.url; });
   return wahl;
 }
-function bildFehler(id){ BILD.bad[id] = 1; BILD.wahl = null; zeichneAlles(); }
+function bildFehler(id){ BILD.bad[id] = 1; BILD.wahl = null; RAHMEN.wahl = null; zeichneAlles(); }
+const bildHtml = wahl => `<div class="bild-r">` + wahl.map(x => `<div class="bild-b"><img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" onerror="bildFehler('${esc(x.id)}')">`
+  + (bildCfg().name && x.name ? `<div class="bild-n">${esc(x.name)}</div>` : '') + `</div>`).join('') + `</div>`;
+
+/* ---------- Eigene Fotos: nur auf diesem Gerät (IndexedDB, verkleinert auf max. 1600 px), nie im Repo ---------- */
+const FOTO = { items: null, wahl: null };
+const RAHMEN = { wahl: null, t: 0 };
+function fotoDb(){
+  return new Promise((ok, fehl) => { const r = indexedDB.open('opd.fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => ok(r.result); r.onerror = () => fehl(r.error); });
+}
+const fotoOp = async (modus, fn) => { const db = await fotoDb(); return new Promise((ok, fehl) => { const t = db.transaction('f', modus), r = fn(t.objectStore('f')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = () => fehl(t.error); }); };
+async function ladeFotos(){
+  try {
+    const alle = await fotoOp('readonly', st => st.getAll());
+    (FOTO.items || []).forEach(x => URL.revokeObjectURL(x.url));
+    FOTO.items = alle.map(f => ({ id: 'p' + f.id, q: 'foto', url: URL.createObjectURL(f.blob), name: '', w: f.w, h: f.h }));
+  } catch(e) { FOTO.items = []; }
+  FOTO.wahl = null; RAHMEN.wahl = null; zeichneAlles();
+}
+async function speichereFotos(dateien){
+  let n = 0;
+  for (const d of dateien) {
+    try {
+      const bm = await createImageBitmap(d), f = Math.min(1, 1600 / Math.max(bm.width, bm.height)), w = Math.round(bm.width * f), h = Math.round(bm.height * f);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bm, 0, 0, w, h);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+      await fotoOp('readwrite', st => st.add({ blob, w, h })); n++;
+    } catch(e) { console.error('Foto', d.name, e); }
+  }
+  await ladeFotos(); return n;
+}
+const loescheFotos = async () => { await fotoOp('readwrite', st => st.clear()); await ladeFotos(); };
+function rahmenCfg(){ const e = EINST.rahmen || {}; return { foto: e.foto ?? true, bild: e.bild ?? true, sek: e.sek ?? 60 }; }
+function rahmenWahl(){
+  const c = rahmenCfg();
+  if (RAHMEN.wahl && Date.now() - RAHMEN.t < c.sek * 1000) return RAHMEN.wahl;
+  if (!BILD.pool && c.bild) holeBilder();
+  const pool = (c.foto ? FOTO.items || [] : []).concat(c.bild ? BILD.pool || [] : []);
+  RAHMEN.wahl = pool.length ? waehle(pool, { foto: 3 }) : []; RAHMEN.t = Date.now();
+  return RAHMEN.wahl;
+}
 
 /* Jede Seite liefert eine Folie (Text) oder mehrere (Liste); {h, s} = Folie mit eigener Dauer in Sekunden */
 const SEITEN = {
@@ -1427,10 +1481,20 @@ const SEITEN = {
     if (!BILD.pool) { holeBilder(); return ''; }
     if (!BILD.wahl) BILD.wahl = waehleBilder();
     if (!BILD.wahl.length) return '';
-    const namen = bildCfg().name;
-    const b = BILD.wahl.map(x => `<div class="bild-b"><img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" onerror="bildFehler('${esc(x.id)}')">`
-      + (namen && x.name ? `<div class="bild-n">${esc(x.name)}</div>` : '') + `</div>`).join('');
-    return { h: folie(`<div class="bild-r">${b}</div>`), bild: true };
+    return { h: folie(bildHtml(BILD.wahl)), bild: true, art: 'bild' };
+  },
+  /* Ein eigenes Foto pro Runde (Zahnrad: Fotos hinzufügen) */
+  foto(){
+    if (!FOTO.items) { ladeFotos(); return ''; }
+    if (!FOTO.items.length) return '';
+    if (!FOTO.wahl) FOTO.wahl = waehle(FOTO.items);
+    return FOTO.wahl.length ? { h: folie(bildHtml(FOTO.wahl)), bild: true, art: 'foto' } : '';
+  },
+  /* Bilderrahmen-Modus: Vollbild, wechselt alle paar Sekunden (eigene Fotos bevorzugt, dazu Memes/Katzen) */
+  rahmen(){
+    if (!FOTO.items) ladeFotos();
+    const w = rahmenWahl();
+    return w.length ? { h: folie(bildHtml(w)), bild: true, art: 'rahmen' } : SEITEN.uhr();
   },
   /* PS5-Modus: eine feste Ansicht (große Uhr, darunter „Schlafen gehen in …“) */
   ps5(){
@@ -1510,7 +1574,7 @@ async function kopiere(text){
 const KARUSSELL = { id: null, i: 0, seit: 0, html: '', folge: [], fitKey: '', mix: null };
 /* Zufällige Reihenfolge: jede Runde neu mischen; die eben gezeigte Seite kommt ans Ende (nie zweimal hintereinander) */
 function mische(zuletzt){
-  const ENDE = ['bild', 'uebersicht'], a = CONFIG.karussell.seiten.filter(s => s !== zuletzt && !ENDE.includes(s));
+  const ENDE = ['foto', 'bild', 'uebersicht'], a = CONFIG.karussell.seiten.filter(s => s !== zuletzt && !ENDE.includes(s));
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   if (zuletzt && !ENDE.includes(zuletzt)) a.push(zuletzt);
   for (const e of ENDE) if (CONFIG.karussell.seiten.includes(e)) a.push(e);
@@ -1596,7 +1660,7 @@ function zeichneKarussell(){
   const cur = folge[k];
   document.body.classList.toggle('k-uebersicht', !!cur.uebersicht);
   document.body.classList.toggle('k-bild', !!cur.bild);
-  if (cur.bild) BILD.zeigt = true; else if (BILD.zeigt) { BILD.zeigt = false; BILD.wahl = null; }   // nach dem Bild beim nächsten Mal neues wählen
+  if (BILD.art !== (cur.art || null)) { if (BILD.art === 'bild') BILD.wahl = null; if (BILD.art === 'foto') FOTO.wahl = null; BILD.art = cur.art || null; }   // nach dem Bild beim nächsten Mal neues wählen
   document.body.classList.toggle('k-qr', !!cur.qr);        // QR-Code im Vollbild ohne Kopfzeile
   const akku = modulDef('akku');
   const akkuHtml = akku && sichtbar(akku) ? MODULE.akku.render(akku.optionen) : '';
@@ -2016,6 +2080,16 @@ $('#modus').addEventListener('click', e => {
 });
 
 /* ---------- Einstellungs-Panel ---------- */
+function fuelleFotos(){
+  const c = rahmenCfg(); $('#eRFoto').checked = c.foto; $('#eRBild').checked = c.bild; $('#eRSek').value = String(c.sek);
+  $('#fotoAnz').textContent = FOTO.items ? FOTO.items.length + ' Foto(s) auf diesem Gerät' : 'Fotos werden geladen …';
+}
+$('#fotoNeu').addEventListener('click', () => $('#fotoDatei').click());
+$('#fotoDatei').addEventListener('change', async e => {
+  const d = [...e.target.files]; e.target.value = ''; if (!d.length) return;
+  $('#fotoAnz').textContent = 'Speichere …'; const n = await speichereFotos(d); fuelleFotos(); toast(n + ' Foto(s) gespeichert');
+});
+$('#fotoWeg').addEventListener('click', async () => { if (confirm('Alle Fotos auf diesem Gerät löschen?')) { await loescheFotos(); fuelleFotos(); } });
 function fuelleBild(){ const c = bildCfg(); $('#eBFlip').checked = c.flip; $('#eBKatze').checked = c.katze; $('#eBGaming').checked = c.gaming; $('#eBName').checked = c.name; }
 function fuelleSchlafen(){ const c = schlafCfg(); $('#eSchlStd').value = c.stunden; $('#eSchlFenster').value = c.fensterMin; }
 function fuelleSpaetest(){
@@ -2068,7 +2142,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleBild();
+  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleBild(); if (!FOTO.items) ladeFotos().then(fuelleFotos); fuelleFotos();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -2141,6 +2215,7 @@ function uebernehmen(){
   EINST.pixel = $('#ePixel').checked; EINST.sek = $('#eSek').checked; EINST.qr = $('#eQr').checked === CONFIG.teilen.qr ? null : $('#eQr').checked;
   { const alt = bildKey(); EINST.bild = { flip: $('#eBFlip').checked, katze: $('#eBKatze').checked, gaming: $('#eBGaming').checked, name: $('#eBName').checked };
     if (bildKey() !== alt) { BILD.pool = null; BILD.wahl = null; try { localStorage.removeItem(BILD_SPEICHER); } catch(e) {} } }
+  EINST.rahmen = { foto: $('#eRFoto').checked, bild: $('#eRBild').checked, sek: Number($('#eRSek').value) || 60 }; RAHMEN.wahl = null;
   EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)) };
   EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
@@ -2176,7 +2251,7 @@ $('#speichern').addEventListener('click', () => { uebernehmen(); ladeWennWartet(
 /* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
 let modiEntwurf = {}, modiAktuell = 'standard';
 const SEITEN_NAMEN = { uhr: 'Uhr', wetter: 'Wetter', termine: 'Termine', abfahrt: 'Aufstehen / Losfahren', fahrzeit: 'Fahrzeit', zitat: 'Zitat des Tages (mit QR-Code)',
-  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', bild: 'Bild (Meme, Katze, Gaming)', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
+  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', bild: 'Bild (Meme, Katze, Gaming)', foto: 'Eigenes Foto', rahmen: 'Bilderrahmen', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
 function fuelleModiListen(){
   const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
   $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;

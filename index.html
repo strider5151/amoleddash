@@ -121,7 +121,7 @@ body.zeiger{cursor:default}
 body.nacht #schnee,body.k-bild #schnee{display:none!important}
 body.editor #schnee{display:none!important}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
-body.nacht{--text:#d8a27a;--dim:#7a5a44;--akzent:#c8784a;--faint:#3a2a20}
+body.nacht{--text:#c8402e;--dim:#6e2a20;--akzent:#b03626;--faint:#2e1511}   /* Nacht: gedimmtes Rot statt Weiß */
 body.nacht .modul[data-nacht="aus"]{display:none}
 body.nacht .modul{transform:none}
 body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
@@ -418,7 +418,7 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span id="fotoAnz">Fotos auf diesem Gerät</span></div>
     <div class="knoepfe"><button type="button" class="knopf" id="fotoNeu">+ Fotos hinzufügen</button><button type="button" class="knopf" id="fotoWeg">Alle löschen</button></div>
     <input type="file" id="fotoDatei" accept="image/*" multiple hidden>
-    <div class="p-zeile"><span>Bilderrahmen: eigene Fotos</span><input type="checkbox" id="eRFoto" aria-label="Rahmen eigene Fotos"></div>
+    <div class="p-zeile"><span>Bilderrahmen: eigene Fotos (auch Drive)</span><input type="checkbox" id="eRFoto" aria-label="Rahmen eigene Fotos"></div>
     <div class="p-zeile"><span>Bilderrahmen: Memes, Katzen, Gaming</span><input type="checkbox" id="eRBild" aria-label="Rahmen Memes"></div>
     <div class="p-zeile"><span>Bild wechselt alle</span><select id="eRSek" aria-label="Wechselzeit"><option value="15">15 Sek</option><option value="30">30 Sek</option><option value="60">1 Min</option><option value="120">2 Min</option><option value="300">5 Min</option></select></div>
     <p class="hinweis">Fotos bleiben nur auf diesem Handy (verkleinert gespeichert). Je Runde ein Foto über die Seite „Eigenes Foto“; Modus „Bilderrahmen“ (Alexa: dash-rahmen) zeigt Vollbild im Wechsel, nachts nur die Uhr.</p>
@@ -500,7 +500,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.36.0 · 16.12.2026',
+  version: '0.37.0 · 16.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -824,7 +824,7 @@ async function holeTermine(){
     const j = await r.json();
     if (nr !== termineNr) return;                 // inzwischen lief ein neuerer Abruf
     if (j.fehler) throw new Error(j.fehler);
-    DATEN.termine = j.termine || []; DATEN.urlaube = Array.isArray(j.urlaube) ? j.urlaube : null; DATEN.demo = false;
+    DATEN.termine = j.termine || []; DATEN.urlaube = Array.isArray(j.urlaube) ? j.urlaube : null; DATEN.fotos = Array.isArray(j.fotos) ? j.fotos : null; DATEN.demo = false;
     if ('hand' in j) {                            // Apps Script mit gemeinsamem Modus (ab v0.2.0)
       if (j.hand && j.hand.t > EINST.handT) uebernimmHand(j.hand);
       else if (EINST.handOffen) teileHand();
@@ -1331,11 +1331,12 @@ function waehle(alle, gewicht = {}){
   return wahl;
 }
 function bildFehler(id){ BILD.bad[id] = 1; BILD.wahl = null; RAHMEN.wahl = null; zeichneAlles(); }
-const bildHtml = wahl => `<div class="bild-r">` + wahl.map(x => `<div class="bild-b"><img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" onerror="bildFehler('${esc(x.id)}')">`
+function bildGroesse(id, img){ const x = fotoPool().concat(BILD.pool || []).find(y => y.id === id); if (x && !x.w) { x.w = img.naturalWidth; x.h = img.naturalHeight; } }
+const bildHtml = wahl => `<div class="bild-r">` + wahl.map(x => `<div class="bild-b"><img src="${esc(x.url)}" alt="" referrerpolicy="no-referrer" onerror="bildFehler('${esc(x.id)}')" onload="bildGroesse('${esc(x.id)}',this)">`
   + (bildCfg().name && x.name ? `<div class="bild-n">${esc(x.name)}</div>` : '') + `</div>`).join('') + `</div>`;
 
 /* ---------- Eigene Fotos: nur auf diesem Gerät (IndexedDB, verkleinert auf max. 1600 px), nie im Repo ---------- */
-const FOTO = { items: null, wahl: null };
+const FOTO = { items: null, wahl: null, dim: {} };
 const RAHMEN = { wahl: null, t: 0 };
 function fotoDb(){
   return new Promise((ok, fehl) => { const r = indexedDB.open('opd.fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'id', autoIncrement: true });
@@ -1362,13 +1363,16 @@ async function speichereFotos(dateien){
   }
   await ladeFotos(); return n;
 }
+/* Fotos aus dem freigegebenen Google-Drive-Ordner (Liste vom Apps Script, Bild per Drive-Vorschau-Adresse) */
+const driveFotos = () => (DATEN.fotos || []).map(f => { const k = 'd' + f.id; return FOTO.dim[k] || (FOTO.dim[k] = { id: k, q: 'foto', url: `https://drive.google.com/thumbnail?id=${encodeURIComponent(f.id)}&sz=w1920`, name: '', w: 0, h: 0 }); });
+const fotoPool = () => (FOTO.items || []).concat(driveFotos());
 const loescheFotos = async () => { await fotoOp('readwrite', st => st.clear()); await ladeFotos(); };
 function rahmenCfg(){ const e = EINST.rahmen || {}; return { foto: e.foto ?? true, bild: e.bild ?? true, sek: e.sek ?? 60 }; }
 function rahmenWahl(){
   const c = rahmenCfg();
   if (RAHMEN.wahl && Date.now() - RAHMEN.t < c.sek * 1000) return RAHMEN.wahl;
   if (!BILD.pool && c.bild) holeBilder();
-  const pool = (c.foto ? FOTO.items || [] : []).concat(c.bild ? BILD.pool || [] : []);
+  const pool = (c.foto ? fotoPool() : []).concat(c.bild ? BILD.pool || [] : []);
   RAHMEN.wahl = pool.length ? waehle(pool, { foto: 3 }) : []; RAHMEN.t = Date.now();
   return RAHMEN.wahl;
 }
@@ -1486,8 +1490,8 @@ const SEITEN = {
   /* Ein eigenes Foto pro Runde (Zahnrad: Fotos hinzufügen) */
   foto(){
     if (!FOTO.items) { ladeFotos(); return ''; }
-    if (!FOTO.items.length) return '';
-    if (!FOTO.wahl) FOTO.wahl = waehle(FOTO.items);
+    if (!fotoPool().length) return '';
+    if (!FOTO.wahl) FOTO.wahl = waehle(fotoPool());
     return FOTO.wahl.length ? { h: folie(bildHtml(FOTO.wahl)), bild: true, art: 'foto' } : '';
   },
   /* Bilderrahmen-Modus: Vollbild, wechselt alle paar Sekunden (eigene Fotos bevorzugt, dazu Memes/Katzen) */

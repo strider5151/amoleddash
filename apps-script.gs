@@ -16,6 +16,8 @@
  *
  * Hinweis: „Zugriff: Jeder“ heißt, wer Adresse UND Token kennt, kann deine
  * Termine der nächsten Stunden lesen. Token also nicht weitergeben.
+ * Bilderrahmen aus Google Drive (optional): EINST.FOTO_ORDNER = ID des Ordners (Teil der Ordner-Adresse nach /folders/),
+ * Ordner mit „Jeder mit dem Link“ (Betrachter) freigeben, dann `test` ausführen (Drive-Berechtigung erlauben) und neu bereitstellen.
  * Nach Code-Änderungen: „Bereitstellungen verwalten“ → Bearbeiten → Version „Neu“.
  *
  * Gemeinsamer Modus: Ein Gerät, das per Befehl oder Zahnrad den Modus wechselt, schickt
@@ -29,6 +31,7 @@ const EINST = {
   STUNDEN: 40,                    // wie weit voraus (Termine)
   URLAUB_TAGE: 400,               // wie weit voraus für den Urlaubs-Countdown
   URLAUB_WORT: 'Urlaub',          // ganztägige Termine mit diesem Wort zählen als Urlaub
+  FOTO_ORDNER: '',                // Google-Drive-Ordner-ID für den Bilderrahmen (leer = aus). Ordner: „Jeder mit dem Link“ → Betrachter
   HEIM: 'Musterstadt, Deutschland', // Startadresse für die Fahrzeit
   CACHE_MIN: 4,
   // Fahrzeit-Modul im Dashboard (TomTom). Wird nur zusammen mit dem richtigen Token ausgeliefert.
@@ -104,7 +107,21 @@ function sammle_() {
     });
   });
   urlaube.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-  return { erzeugt: jetzt.toISOString(), termine: termine, urlaube: urlaube, fahrt: EINST.FAHRT };
+  return { erzeugt: jetzt.toISOString(), termine: termine, urlaube: urlaube, fahrt: EINST.FAHRT, fotos: fotos_() };
+}
+
+/** Bilder (nur Datei-IDs) aus genau einem Drive-Ordner, höchstens 300 */
+function fotos_() {
+  const out = [];
+  if (!EINST.FOTO_ORDNER) return out;
+  try {
+    const it = DriveApp.getFolderById(EINST.FOTO_ORDNER).getFiles();
+    while (it.hasNext() && out.length < 300) {
+      const f = it.next();
+      if (String(f.getMimeType()).indexOf('image/') === 0) out.push({ id: f.getId() });
+    }
+  } catch (err) { /* Ordner nicht lesbar */ }
+  return out;
 }
 
 /** Fahrzeit in Minuten (Auto), 30 Min zwischengespeichert. */

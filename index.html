@@ -263,6 +263,8 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 #toast{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);background:#f6a04d;color:#1a1204;font-size:clamp(18px,5vmin,30px);
   font-weight:600;padding:.5em 1.1em;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;white-space:nowrap}
 #toast.an{opacity:1}
+#devBadge{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:20;pointer-events:none;font-size:clamp(11px,2vmin,15px);letter-spacing:.14em;color:#04121c;background:#6fd0ff;padding:.15em .8em;border-radius:99px;font-weight:700;display:none}
+body.dev #devBadge{display:block}
 @media (orientation:landscape){ #toast{left:16px;top:12px;bottom:auto;transform:none;font-size:clamp(16px,3.8vmin,26px)} }   /* quer: oben links, Kameraloch sitzt links mittig */
 
 
@@ -340,6 +342,7 @@ body.editor #bedienung{display:none}
   <div id="k-punkte"></div>
 </div>
 <div id="toast"></div>
+<div id="devBadge" aria-hidden="true"></div>
 <div id="leiste">
   <button class="knopf haupt" id="editorFertig">Fertig</button>
   <button class="knopf" id="editorStandard">Standard</button>
@@ -360,6 +363,12 @@ body.editor #bedienung{display:none}
   <div class="p-box">
     <h2>AmoledDash</h2>
     <div class="ver" id="version"></div>
+
+    <div class="p-zeile"><span><b>Entwickler-Modus</b></span><input type="checkbox" id="eDev" aria-label="Entwickler-Modus"></div>
+    <div id="devBox" hidden>
+      <p class="hinweis">Zeigt Fehler sofort. Jede Zeile ist eine der letzten Änderungen: einschalten, speichern und in der Live-Ansicht ansehen (nur auf diesem Gerät, ohne den gemeinsamen Modus zu ändern). Schaltet sich nach 2 Stunden von selbst aus.</p>
+      <div id="devListe"></div>
+    </div>
 
     <div class="p-zeile"><span><b>Aktiver Modus</b></span><select id="eProfil" aria-label="Aktiver Modus"></select></div>
     <p class="hinweis" id="modusInfo"></p>
@@ -491,7 +500,14 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.40.0 · 21.12.2026',
+  version: '0.41.0 · 21.12.2026',
+  // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
+  // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
+  aenderungen: [
+    { v: '0.40.0', titel: 'Losfahren-Streifen', text: 'Rechts unten: Auto, Abfahrtszeit, „in x Min.“ (Arbeit, morgens)', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
+    { v: '0.40.0', titel: 'Fehlerzeile mit Hinweis', text: 'Klartext, Grund und Lösung, links unten', sim: { fehler: true, seite: 'uhr' } },
+    { v: '0.38.0', titel: 'Wochenübersicht Mo–Fr', text: 'Sonntagabend im Modus Arbeit', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
+  ],
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -591,7 +607,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], fehlerLog:[], streifen:true, bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], fehlerLog:[], dev:null, streifen:true, bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -771,6 +787,16 @@ function wetterIcon(code, tag, opt = {}){
    ===================================================================== */
 const DATEN = { wetter: null, termine: null, fahrt: null, demo: false, fehler: {} };
 
+/* ---------- Entwickler-Modus: Vorschau-Situationen, nur lokal (EINST.dev), nie über das Apps Script geteilt, schaltet sich nach 2 Std. aus ---------- */
+const devAn = () => !!(EINST.dev && EINST.dev.an);
+const devSim = () => devAn() ? (EINST.dev.sim || {}) : {};
+function devPruefen(){
+  if (devAn() && Date.now() > (EINST.dev.bis || 0)) { EINST.dev = { an: false, sim: {}, bis: 0 }; schreibEinst(EINST); toast('Entwickler-Modus automatisch aus'); }
+  document.body.classList.toggle('dev', devAn());
+  const b = $('#devBadge'), t = devAn() ? 'ENTWICKLER' + (EINST.dev.titel ? ' · ' + EINST.dev.titel : '') : '';
+  if (b.textContent !== t) b.textContent = t;
+}
+
 /* ---------- Fehler: Klartext, Hinweis, Lösung; Log im Zahnrad (ohne Adressen/Schlüssel) ---------- */
 const FEHLER_SEIT = {};
 function fehlerInfo(q, roh){
@@ -798,7 +824,8 @@ function meldeFehler(q, roh){
 /* Auf dem Bildschirm erst, wenn ein Fehler 3 Minuten anhält (kurze Aussetzer, WLAN-Wechsel) */
 function sichtbareFehler(){
   for (const k of Object.keys(FEHLER_SEIT)) if (!DATEN.fehler[k]) delete FEHLER_SEIT[k];
-  return Object.entries(DATEN.fehler).filter(([q]) => Date.now() - (FEHLER_SEIT[q] || Date.now()) >= 180000 || (EINST.dev && EINST.dev.an))
+  if (devSim().fehler) return ['wetter', 'kalender'].map(q => Object.assign({ q }, fehlerInfo(q, 'Failed to fetch')));
+  return Object.entries(DATEN.fehler).filter(([q]) => Date.now() - (FEHLER_SEIT[q] || Date.now()) >= 180000 || devAn())
     .map(([q, roh]) => Object.assign({ q }, fehlerInfo(q, roh)));
 }
 
@@ -951,6 +978,7 @@ function pruefeFahrtFenster(){
   fensterWar = f; if (neu) holeFahrt();
 }
 function fahrtZeitfenster(){
+  if (devSim().fenster) return true;
   const opt = modulDef('abfahrt').optionen, n = new Date(), p = tagesPlan(n, opt);
   const beginn = p.routine || (p.fahren && new Date(p.fahren - 90 * 60000)) || (p.arbeit && new Date(p.arbeit - 3 * 3600e3));
   const ende = p.arbeit || (p.fahren && new Date(+p.fahren + 60 * 60000));
@@ -986,7 +1014,7 @@ async function holeFahrt(){
   const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
   if (istAbwesend()) return;
   const k = fahrtKonfig();
-  if (!m || !lage(m).an || !fahrtZeitfenster()) { delete DATEN.fehler.fahrt; return; }
+  if (!m || !lage(m).an || !fahrtZeitfenster() || devSim().fenster) { delete DATEN.fehler.fahrt; return; }
   if (!k.key || !k.ziel) { meldeFehler('fahrt', 'KONFIG'); return; }
   try {
     const von = k.start ? await koordinate(k.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
@@ -1180,6 +1208,7 @@ function zeichneAlles(){
   schneePruefen();                      // nach der Nacht-Prüfung: nachts nie Schnee
   zeichneKarussell();
   passeUhr();
+  devPruefen();
   zeichneBand();
 }
 /* Unterer Streifen: links Fehler mit Hinweis, rechts (morgens im Arbeitsmodus) Losfahren. Im Karussell eigene Zeile, sonst fest unten. */
@@ -1260,6 +1289,7 @@ function setzeHand(id, bisKalenderwechsel = false){
 const OHNE_URLAUB = '@ohne-urlaub';   // „Urlaub aus“ kam vor dem Kalender: wird beim ersten Abruf aufgelöst
 function aktiverModusId(){
   const alle = modiAlle(), h = EINST.hand;
+  if (devSim().modus && alle[devSim().modus]) return devSim().modus;   // Vorschau: nur lokal, nie als gemeinsame Handwahl
   if (!kalenderBereit()) {               // Kalender noch nicht geladen (direkt nach dem Neuladen): letzten Stand weiterzeigen
     if (h && alle[h.id]) return h.id;
     const z = EINST.zuletztModus;
@@ -1300,6 +1330,7 @@ function fahrenZeit(heute){
   return new Date(+heute.arbeit - (c.pufferMin + min) * 60000);
 }
 function abfahrtInfo(opt){
+  if (devSim().fenster) { const z = new Date(Date.now() + 38 * 60000); return { label: 'Zur Arbeit fahren', zeit: z, rest: 38, wecken: false, klasse: '' }; }
   if (!DATEN.termine) return null;
   const n = new Date(), heute = tagesPlan(n, opt), m = new Date(n); m.setDate(n.getDate() + 1);
   const fahren = fahrenZeit(heute);
@@ -1321,12 +1352,18 @@ function schlafCfg(){ const e = EINST.schlaf || {}; return { stunden: e.stunden 
 /* Wochenübersicht: Montag bis Freitag der kommenden Woche, nur am Sonntagabend (Apps Script liefert `woche`) */
 const WOCHE_INTERN = ['morgen routine', 'zur arbeit fahren', 'schlafen gehen!', 'schlafen gehen'];
 function wochenTage(){
-  if (!Array.isArray(DATEN.woche) || DATEN.demo) return null;
-  const n = new Date(), mo = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  const n = new Date(), mo = new Date(n.getFullYear(), n.getMonth(), n.getDate() + (((8 - n.getDay()) % 7) || 7));
+  let quelle = DATEN.woche;
+  if (devSim().woche && (!Array.isArray(quelle) || !quelle.length)) {         // Vorschau ohne echte Daten: Beispielwoche
+    const t = (i, h, m) => new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + i, h, m).toISOString();
+    quelle = [{ titel: 'Arbeit', start: t(0, 8, 0), ende: t(0, 16, 30) }, { titel: 'Arbeit', start: t(1, 9, 0), ende: t(1, 17, 0) }, { titel: 'Zahnarzt', start: t(1, 17, 30), ende: t(1, 18, 0) },
+      { titel: 'Urlaub', ganztag: true, start: t(2, 0, 0), ende: t(3, 0, 0) }, { titel: 'Arbeit', start: t(4, 8, 0), ende: t(4, 15, 0) }, { titel: 'Sport', start: t(4, 18, 0), ende: t(4, 19, 0) }];
+  }
+  if (!Array.isArray(quelle) || (DATEN.demo && !devSim().woche)) return null;
   const arbeit = (modulDef('abfahrt').optionen.arbeit || ['Arbeit']).map(x => x.toLowerCase());
   return [0, 1, 2, 3, 4].map(i => {
     const tag = new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + i);
-    const ev = DATEN.woche.filter(t => gleicherTag(new Date(t.start), tag) && !WOCHE_INTERN.includes(String(t.titel).toLowerCase()));
+    const ev = quelle.filter(t => gleicherTag(new Date(t.start), tag) && !WOCHE_INTERN.includes(String(t.titel).toLowerCase()));
     const ganz = ev.filter(t => t.ganztag).map(t => String(t.titel));
     const zeit = ev.filter(t => !t.ganztag).sort((a, b) => new Date(a.start) - new Date(b.start));
     const a = zeit.find(t => arbeit.includes(String(t.titel).toLowerCase()));
@@ -1580,7 +1617,7 @@ const SEITEN = {
   uebersicht(){ return { h: folie(''), uebersicht: true }; },
   /* Sonntagabend: die Woche Montag bis Freitag auf einen Blick */
   woche(){
-    const n = new Date(); if (n.getDay() !== 0 || !istAbend()) return '';
+    const n = new Date(); if (!devSim().woche && (n.getDay() !== 0 || !istAbend())) return '';
     const w = wochenTage(); if (!w) return '';
     const zeile = d => {
       const haupt = [d.arbeit && `<b>Arbeit ${d.arbeit}</b>`].concat(d.ganz.map(g => `<b class="wo-g">${esc(g)}</b>`)).filter(Boolean);
@@ -1672,7 +1709,8 @@ function seiteFolien(id){
 }
 function baueFolge(){
   const f = [];
-  if (EINST.fest && SEITEN[EINST.fest]) f.push(...seiteFolien(EINST.fest));          // „Alexa, Uhr groß“: nur diese Seite
+  const fest = devSim().seite || EINST.fest;
+  if (fest && SEITEN[fest]) f.push(...seiteFolien(fest));          // „Alexa, Uhr groß“: nur diese Seite (oder Vorschau)
   else {
     const pd = profilDef();
     if (EINST.zufall && !KARUSSELL.mix) mische(null);
@@ -2170,6 +2208,19 @@ $('#fotoDatei').addEventListener('change', async e => {
 });
 $('#fotoWeg').addEventListener('click', async () => { if (confirm('Alle Fotos auf diesem Gerät löschen?')) { await loescheFotos(); fuelleFotos(); } });
 function fuelleBild(){ const c = bildCfg(); $('#eBFlip').checked = c.flip; $('#eBKatze').checked = c.katze; $('#eBGaming').checked = c.gaming; $('#eBName').checked = c.name; }
+function fuelleDev(){
+  $('#eDev').checked = devAn(); $('#devBox').hidden = !devAn();
+  $('#devListe').innerHTML = CONFIG.aenderungen.slice(0, 3).map((a, i) =>
+    `<div class="p-zeile"><span>${esc(a.titel)} <i class="k-dim">· v${esc(a.v)}</i><br><small class="k-dim">${esc(a.text)}</small></span><input type="checkbox" data-dev="${i}" ${devAn() && EINST.dev.aktiv === i ? 'checked' : ''} aria-label="${esc(a.titel)} ansehen"></div>`).join('');
+  $('#devListe').querySelectorAll('input').forEach(c => c.addEventListener('change', () => { if (c.checked) $('#devListe').querySelectorAll('input').forEach(o => { if (o !== c) o.checked = false; }); }));
+}
+$('#eDev').addEventListener('change', () => { $('#devBox').hidden = !$('#eDev').checked; });
+function uebernehmeDev(){
+  if (!$('#eDev').checked) { EINST.dev = { an: false, sim: {}, bis: 0 }; return; }
+  const c = $('#devListe').querySelector('input:checked'), a = c ? CONFIG.aenderungen[Number(c.dataset.dev)] : null;
+  EINST.dev = { an: true, bis: devAn() ? EINST.dev.bis : Date.now() + 2 * 3600e3, sim: a ? a.sim : {}, aktiv: a ? Number(c.dataset.dev) : null, titel: a ? a.titel : '' };
+  KARUSSELL.id = null;
+}
 function fuelleFehler(){
   $('#eStreifen').checked = EINST.streifen !== false;
   const l = (EINST.fehlerLog || []).slice().reverse();
@@ -2228,7 +2279,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleFehler(); fuelleBild(); if (!FOTO.items) ladeFotos().then(fuelleFotos); fuelleFotos();
+  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleFehler(); fuelleDev(); fuelleBild(); if (!FOTO.items) ladeFotos().then(fuelleFotos); fuelleFotos();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -2302,7 +2353,7 @@ function uebernehmen(){
   { const alt = bildKey(); EINST.bild = { flip: $('#eBFlip').checked, katze: $('#eBKatze').checked, gaming: $('#eBGaming').checked, name: $('#eBName').checked };
     if (bildKey() !== alt) { BILD.pool = null; BILD.wahl = null; try { localStorage.removeItem(BILD_SPEICHER); } catch(e) {} } }
   EINST.rahmen = { foto: $('#eRFoto').checked, bild: $('#eRBild').checked, sek: Number($('#eRSek').value) || 60 }; RAHMEN.wahl = null;
-  EINST.streifen = $('#eStreifen').checked;
+  EINST.streifen = $('#eStreifen').checked; uebernehmeDev();
   EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)) };
   EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');

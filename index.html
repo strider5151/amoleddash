@@ -114,14 +114,14 @@ body.zeiger{cursor:default}
 .t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
 /* Statuspunkt (nur bei Fehlern sichtbar) */
-#status{position:fixed;bottom:10px;left:50%;font-size:12px;color:var(--faint);transform:translateX(-50%);pointer-events:none}
+#status{position:fixed;bottom:10px;left:50%;font-size:clamp(14px,2.6vmin,22px);color:var(--dim);transform:translateX(-50%);pointer-events:none}
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
 body.nacht #schnee,body.k-bild #schnee{display:none!important}
 body.editor #schnee{display:none!important}
 #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;transition:opacity 4s}
-body.nacht{--text:#c8402e;--dim:#6e2a20;--akzent:#b03626;--faint:#2e1511}   /* Nacht: gedimmtes Rot statt Weiß */
+body.nacht{--text:#d04a35;--dim:#a63a2a;--akzent:#c24632;--faint:#4a1e17}   /* Nacht: gedimmtes Rot statt Weiß */
 body.nacht .modul[data-nacht="aus"]{display:none}
 body.nacht .modul{transform:none}
 body.nacht .uhr-zeit .sek,body.nacht .uhr-datum{display:none}
@@ -171,17 +171,18 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .k-dim{color:var(--dim);font-weight:400}
 .k-fit{display:flex;align-items:center;justify-content:center;line-height:1;white-space:normal;font-variant-numeric:tabular-nums}
 .k-in{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
-.k-label{font-size:22px;font-weight:500;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:var(--akzent);opacity:.8;margin-bottom:22px;text-align:center}
+.k-label{font-size:clamp(26px,5.4vmin,52px);font-weight:500;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:var(--akzent);opacity:.8;margin-bottom:.7em;text-align:center}
 /* Wochenübersicht */
-.wo{display:flex;flex-direction:column;gap:.3em;width:100%;font-size:.9em;line-height:1.15}
+.wo{display:flex;flex-direction:column;gap:.25em;width:100%;font-size:1em;line-height:1.12}
 .wo-r{display:flex;align-items:baseline;gap:.5em;white-space:nowrap;text-align:left}
 .wo-t{flex:none;width:1.4em;font-weight:600;color:var(--akzent)}
-.wo-d{flex:none;width:2.6em;font-size:.55em;color:var(--dim)}
+.wo-d{flex:none;width:2.6em;font-size:.6em;color:var(--dim)}
+.wo-x{font-style:normal;font-size:.7em;color:var(--dim)}
 .wo-e{font-weight:400}.wo-e b{font-weight:600}.wo-g{color:var(--warn)}.wo-frei{color:var(--dim)}
 /* Uhr: nur Uhrzeit und Datum */
 .uz{display:flex;align-items:center;font-weight:300;line-height:.85;letter-spacing:-.03em;white-space:nowrap}
 .uz i{font-style:normal;position:relative;top:-.05em}
-.ud{font-size:.2em;font-weight:400;margin-top:.2em;color:var(--text)}
+.ud{font-size:.26em;font-weight:400;margin-top:.2em;color:var(--text)}
 /* Wetter */
 .w1-z{display:flex;align-items:center;gap:.04em}
 .k-wi{width:.95em;height:auto;flex:none}
@@ -206,17 +207,18 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .gh b{font-size:.5em;font-weight:500;white-space:nowrap}
 .wh{display:flex;gap:.5em}
 .wh-s{display:flex;flex-direction:column;align-items:center}
-.wh-s small{font-size:.2em;color:var(--dim);font-weight:400;white-space:nowrap}
+.wh-s small{font-size:.26em;color:var(--dim);font-weight:400;white-space:nowrap}
 .wh-s svg{width:.6em;height:auto;margin:.04em 0}
 .wh-s b{font-size:.5em;font-weight:500}
-.wh-s em{font-style:normal;font-size:.2em;color:#6fb1ff;min-height:1.1em}
+.wh-s em{font-style:normal;font-size:.26em;color:#6fb1ff;min-height:1.1em}
 .wm{display:flex;align-items:center;gap:.12em;white-space:nowrap}
 .wm svg{width:.7em;height:auto;flex:none}
 .wm b{font-weight:400;font-size:.9em}
 .wm span{font-size:.45em;font-weight:400}
 /* Termine: zwei Zeilen, die wie beim Lesen nach oben weiterrücken */
-.kt2{display:flex;flex-direction:column;gap:.18em;align-items:flex-start;text-align:left}
-.kt2-r{display:flex;align-items:baseline;gap:.35em;font-size:.5em;line-height:1.12}
+.kt2{display:flex;flex-direction:column;gap:.3em;align-items:center;text-align:center}
+.kt2-r{display:flex;flex-direction:column;align-items:center;gap:0;font-size:.62em;line-height:1.1}
+.kt2-r span{font-size:.62em;color:var(--text)}
 .kt2-r b{color:var(--akzent);font-weight:500;white-space:nowrap}
 .kt2-r span{font-weight:400;min-width:0}
 /* Aufstehen / Losfahren */
@@ -224,7 +226,7 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .ab-o{font-weight:500;color:var(--akzent);line-height:1;white-space:nowrap}
 .ab-o.bald{color:var(--warn)}
 .ab-o.jetzt{color:var(--alarm)}
-.ps5-s{font-size:.22em;font-weight:400;margin-top:.5em;white-space:nowrap}.ps5-s b{font-weight:600}
+.ps5-s{font-size:.3em;font-weight:400;margin-top:.5em;white-space:nowrap}.ps5-s b{font-weight:600}
 .ab-u{font-size:.62em;font-weight:300;margin-top:.1em}
 .dh b{font-weight:500}
 .dh small{font-size:.38em;font-weight:400;color:var(--dim);margin:0 .14em 0 .06em}
@@ -234,7 +236,7 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .fz1 b{font-weight:500;line-height:.9;white-space:nowrap}
 .fz1 b small{font-size:.35em;font-weight:400;color:var(--dim);margin-left:.1em}
 .fz2{font-weight:500;line-height:.9;white-space:nowrap}
-.fz3{font-size:.2em;color:var(--dim);margin-top:.3em;font-weight:400}
+.fz3{font-size:.27em;color:var(--dim);margin-top:.3em;font-weight:400}
 /* Zitat, Motivation, Fragen: Serifenschrift */
 .kz-t{font-family:"Fraunces",Georgia,serif;font-weight:500;font-variation-settings:"opsz" 30;color:#f6a04d;line-height:1.1;white-space:nowrap}
 .kz-t.kz-frei{white-space:normal;text-wrap:balance;line-height:1.12}
@@ -506,7 +508,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.38.0 · 19.12.2026',
+  version: '0.39.0 · 19.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -1543,10 +1545,10 @@ const SEITEN = {
     const n = new Date(); if (n.getDay() !== 0 || !istAbend()) return '';
     const w = wochenTage(); if (!w) return '';
     const zeile = d => {
-      const teile = [d.arbeit && `<b>Arbeit ${d.arbeit}</b>`].concat(d.ganz.map(g => `<b class="wo-g">${esc(g)}</b>`),
-        d.sonst.slice(0, 1).map(esc), d.sonst.length > 1 ? ['+' + (d.sonst.length - 1)] : []).filter(Boolean);
+      const haupt = [d.arbeit && `<b>Arbeit ${d.arbeit}</b>`].concat(d.ganz.map(g => `<b class="wo-g">${esc(g)}</b>`)).filter(Boolean);
+      const extra = d.sonst.slice(0, 1).map(esc).concat(d.sonst.length > 1 ? ['+' + (d.sonst.length - 1)] : []).join(' ');
       return `<div class="wo-r"><b class="wo-t">${TAGE[d.tag.getDay()].slice(0, 2)}</b><span class="wo-d">${tagMonat(d.tag)}</span>`
-        + `<span class="wo-e${teile.length ? '' : ' wo-frei'}">${teile.length ? teile.join(' · ') : 'frei'}</span></div>`;
+        + `<span class="wo-e${haupt.length || extra ? '' : ' wo-frei'}">${haupt.join(' · ') || (extra ? '' : 'frei')}${extra ? `<i class="wo-x">${haupt.length ? ' · ' : ''}${extra}</i>` : ''}</span></div>`;
     };
     return folie(`<div class="k-label">Die Woche</div><div class="wo">${w.map(zeile).join('')}</div>`);
   },

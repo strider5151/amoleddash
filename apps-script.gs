@@ -107,7 +107,21 @@ function sammle_() {
     });
   });
   urlaube.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
-  return { erzeugt: jetzt.toISOString(), termine: termine, urlaube: urlaube, fahrt: EINST.FAHRT, fotos: fotos_() };
+  return { erzeugt: jetzt.toISOString(), termine: termine, urlaube: urlaube, fahrt: EINST.FAHRT, fotos: fotos_(), woche: woche_() };
+}
+
+/** Alle Termine der nächsten 8 Tage (für die Wochenübersicht am Sonntagabend) */
+function woche_() {
+  const jetzt = new Date(), bis = new Date(jetzt.getTime() + 8 * 864e5), out = [];
+  EINST.KALENDER.forEach(function (id) {
+    const cal = id === 'primary' ? CalendarApp.getDefaultCalendar() : CalendarApp.getCalendarById(id);
+    if (!cal) return;
+    cal.getEvents(jetzt, bis).forEach(function (ev) {
+      out.push({ titel: ev.getTitle(), start: ev.getStartTime().toISOString(), ende: ev.getEndTime().toISOString(), ganztag: ev.isAllDayEvent() });
+    });
+  });
+  out.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+  return out;
 }
 
 /** Bilder (nur Datei-IDs) aus genau einem Drive-Ordner, höchstens 300 */

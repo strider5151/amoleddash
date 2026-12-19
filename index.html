@@ -364,6 +364,7 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span><b>Entwickler-Modus</b></span><input type="checkbox" id="eDev" aria-label="Entwickler-Modus"></div>
     <div id="devBox" hidden>
       <p class="hinweis">Zeigt Fehler sofort. Jede Zeile ist eine der letzten Änderungen: einschalten, speichern und in der Live-Ansicht ansehen (nur auf diesem Gerät, ohne den gemeinsamen Modus zu ändern). Schaltet sich nach 2 Stunden von selbst aus.</p>
+      <div class="p-zeile"><span>Demo-Daten für alle Module<br><small class="k-dim">Wetter, Termine, Urlaub, Woche, Fahrzeit, Akku, Countdown mit Beispielwerten; alle Seiten und Schalter oben voll nutzbar</small></span><input type="checkbox" id="eDevDemo" aria-label="Demo-Daten"></div>
       <div id="devListe"></div>
     </div>
 
@@ -498,10 +499,12 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.43.0 · 22.12.2026',
+  version: '0.44.0 · 22.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.44.0', titel: 'Entwickler-Modus mit Demo-Daten', text: 'Alle Schalter oben nutzbar, alle Module mit Beispielwerten gefüllt', sim: { modus: 'arbeit' } },
+    { v: '0.44.0', titel: 'Übersicht: Uhr und Wetter größer', text: 'Ohne Module unten füllen Wetter und Uhr die Breite', sim: { modus: 'urlaub', seite: 'uebersicht' } },
     { v: '0.43.0', titel: 'Wochenübersicht in Spalten', text: 'Tag · Uhrzeit · Termin; ganztägig ohne Uhrzeit; nur Arbeit, Urlaub, frei', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
     { v: '0.43.0', titel: 'Fehlerbalken als Overlay', text: 'Größer, schiebt nichts mehr, liegt über der Seite', sim: { fehler: true, seite: 'uhr' } },
     { v: '0.43.0', titel: 'Losfahren überall', text: 'Größer, durchsichtiger, in jeder Ansicht außer Nacht (auch Übersicht)', sim: { modus: 'arbeit', fenster: true, seite: 'uebersicht' } },
@@ -674,7 +677,7 @@ const tagMonat = d => zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.';
 const zeitraum = (von, bis) => tagMonat(von) + (tageBis(bis) === tageBis(von) ? '' : '–' + tagMonat(bis));
 /* Urlaube aus dem Kalender (ganztägig mit „Urlaub“; das Apps Script liefert sie weit voraus, ältere Skripte nur ca. 40 Stunden) */
 function kalenderUrlaube(){
-  if (DATEN.demo || !DATEN.termine) return [];
+  if ((DATEN.demo && !devDemo()) || !DATEN.termine) return [];
   const wort = new RegExp('\\b' + CONFIG.urlaub.kalenderWort + '\\b', 'i');
   const quelle = Array.isArray(DATEN.urlaube) ? DATEN.urlaube : DATEN.termine.filter(t => t.ganztag);
   return quelle.filter(t => wort.test(String(t.titel)))
@@ -689,7 +692,8 @@ const alleUrlaube = () => kalenderUrlaube()
 const naechsterUrlaub = () => alleUrlaube().find(u => tageBis(u.von) > 0) || null;
 /* Die nächsten (oder gerade laufenden) Events aus der Zahnrad-Liste, höchstens zwei */
 function eventCountdowns(){
-  return (EINST.cdEvents || []).map(o => ({ name: o.name || 'Event', von: parseTag(o.von), bis: parseTag(o.bis || o.von) }))
+  const l = (EINST.cdEvents && EINST.cdEvents.length) || !devDemo() ? EINST.cdEvents || [] : [{ name: 'Sommerfest', von: new Date(Date.now() + 12 * 864e5).toISOString().slice(0, 10) }];
+  return l.map(o => ({ name: o.name || 'Event', von: parseTag(o.von), bis: parseTag(o.bis || o.von) }))
     .filter(o => tageBis(o.bis) >= 0).sort((a, b) => a.von - b.von).slice(0, 2).map(e => {
       const t = tageBis(e.von), rest = tageBis(e.bis);
       return { name: e.name, kopf: t > 0 ? 'Noch ' + t + (t === 1 ? ' Tag' : ' Tage') : t === 0 ? 'Heute' : rest === 0 ? 'Letzter Tag' : 'Läuft noch ' + rest + (rest === 1 ? ' Tag' : ' Tage') };
@@ -707,7 +711,7 @@ function pruefeUrlaub(){
 }
 const lage = m => { const l = lageNormal(m); if (urlaubAktiv()) l.an = imUrlaubAn(m); return l; };
 /* sichtbar = eingeschaltet oder (Akku) Stand unter der Schwelle */
-const sichtbar = m => lage(m).an || (!!m.autoUnter && STROM.akku !== null && STROM.akku * 100 < m.autoUnter);
+const sichtbar = m => lage(m).an || (devDemo() && m.modul === 'akku') || (!!m.autoUnter && STROM.akku !== null && STROM.akku * 100 < m.autoUnter);
 const quer = () => innerWidth > innerHeight;
 const massFeld = () => 's';        // nur Querformat (Hochformat wird nicht mehr unterstützt)
 const imEditor = () => document.body.classList.contains('editor');
@@ -794,6 +798,35 @@ const DATEN = { wetter: null, termine: null, fahrt: null, demo: false, fehler: {
 /* ---------- Entwickler-Modus: Vorschau-Situationen, nur lokal (EINST.dev), nie über das Apps Script geteilt, schaltet sich nach 2 Std. aus ---------- */
 const devAn = () => !!(EINST.dev && EINST.dev.an);
 const devSim = () => devAn() ? (EINST.dev.sim || {}) : {};
+/* Demo-Daten: Wetter, Termine, Urlaub, Woche, Fahrzeit, Akku, Countdown mit Beispielwerten, damit alle Module und Seiten gefüllt sind */
+const devDemo = () => devAn() && EINST.dev.demo !== false;
+const DEVSTAND = { war: false, minute: -1 };
+function demoWetter(){
+  const n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), tag = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+  const h = { time: [], temperature_2m: [], weather_code: [], is_day: [], precipitation_probability: [] };
+  for (let i = 0; i < 48; i++) {
+    const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), i), st = d.getHours();
+    h.time.push(tag(d) + 'T' + zwei(st) + ':00'); h.temperature_2m.push(Math.round(4 + 5 * Math.sin((st - 9) / 24 * 2 * Math.PI)));
+    h.weather_code.push(st % 8 < 3 ? 0 : st % 8 < 6 ? 2 : 61); h.is_day.push(st >= 8 && st < 17 ? 1 : 0); h.precipitation_probability.push(st % 8 < 6 ? 5 : 60);
+  }
+  const m = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1);
+  return { current: { temperature_2m: 4, apparent_temperature: 1, relative_humidity_2m: 78, weather_code: 2, is_day: n.getHours() >= 8 && n.getHours() < 17 ? 1 : 0, wind_speed_10m: 14 }, hourly: h,
+    daily: { time: [tag(t0), tag(m)], sunrise: [tag(t0) + 'T08:15', tag(m) + 'T08:16'], sunset: [tag(t0) + 'T16:45', tag(m) + 'T16:46'], temperature_2m_min: [1, 0], temperature_2m_max: [8, 6], precipitation_probability_max: [30, 60], weather_code: [2, 61] } };
+}
+function devDaten(){
+  if (!devDemo()) {
+    if (!DEVSTAND.war) return;
+    DEVSTAND.war = false; DATEN.demo = false; DATEN.termine = null; DATEN.urlaube = null; DATEN.woche = null; DATEN.fahrt = null;
+    if (DATEN.wetterDemo) { DATEN.wetter = null; DATEN.wetterDemo = false; }
+    holeWetter(); holeTermine(); return;
+  }
+  DEVSTAND.war = true;
+  const min = Math.floor(Date.now() / 60000);
+  if (DEVSTAND.minute !== min || !DATEN.demo) { DEVSTAND.minute = min; DATEN.termine = demoTermine(true); DATEN.demo = true; DATEN.urlaube = DATEN.termine.filter(t => t.ganztag); }
+  if (!DATEN.wetter || DATEN.wetterDemo) { DATEN.wetter = demoWetter(); DATEN.wetterDemo = true; }
+  DATEN.fahrt = { sek: 1680, stauMin: 7, meter: 21000, stand: Date.now() };
+  delete DATEN.fehler.wetter; delete DATEN.fehler.kalender; delete DATEN.fehler.fahrt;
+}
 function devPruefen(){
   if (devAn() && Date.now() > (EINST.dev.bis || 0)) { EINST.dev = { an: false, sim: {}, bis: 0 }; schreibEinst(EINST); toast('Entwickler-Modus automatisch aus'); }
   document.body.classList.toggle('dev', devAn());
@@ -846,16 +879,16 @@ async function holeWetter(){
   try {
     const r = await fetch(u, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    DATEN.wetter = await r.json();
+    DATEN.wetter = await r.json(); DATEN.wetterDemo = false;
     delete DATEN.fehler.wetter;
   } catch(e) {
-    meldeFehler('wetter', e.message);
+    if (!devDemo()) meldeFehler('wetter', e.message);
     wetterNeu = setTimeout(holeWetter, 60000);          // z. B. WLAN nach Neustart noch nicht da
   }
   zeichneAlles();
 }
 
-function demoTermine(){
+function demoTermine(voll){
   const j = new Date(), t = (tage, h, m) => { const d = new Date(j); d.setDate(d.getDate() + tage); d.setHours(h, m, 0, 0); return d; };
   const bald = new Date(j.getTime() + 38 * 60000); bald.setSeconds(0, 0);
   const iso = d => d.toISOString();
@@ -865,7 +898,12 @@ function demoTermine(){
     { titel: 'Zahnarzt', start: iso(t(1, 9, 30)), ende: iso(t(1, 10, 15)), ort: 'Rheinbach', fahrtMin: 14 },
     { titel: 'Paket abholen', start: iso(t(1, 17, 0)), ende: iso(t(1, 17, 30)) },
     { titel: 'Müll rausstellen', start: iso(t(1, 0, 0)), ende: iso(t(2, 0, 0)), ganztag: true },
-  ];
+  ].concat(voll ? [
+    { titel: 'Arbeit', start: iso(new Date(bald.getTime() + 47 * 60000)), ende: iso(new Date(bald.getTime() + 47 * 60000 + 8.5 * 3600e3)) },
+    { titel: 'Morgen Routine', start: iso(t(1, 6, 30)), ende: iso(t(1, 7, 30)) },
+    { titel: 'Arbeit', start: iso(t(1, 8, 0)), ende: iso(t(1, 16, 30)) },
+    { titel: 'Urlaub', start: iso(t(21, 0, 0)), ende: iso(t(28, 0, 0)), ganztag: true },
+  ] : []);
 }
 
 async function holeTermine(){
@@ -982,7 +1020,7 @@ function pruefeFahrtFenster(){
   fensterWar = f; if (neu) holeFahrt();
 }
 function fahrtZeitfenster(){
-  if (devSim().fenster) return true;
+  if (devSim().fenster || devDemo()) return true;
   const opt = modulDef('abfahrt').optionen, n = new Date(), p = tagesPlan(n, opt);
   const beginn = p.routine || (p.fahren && new Date(p.fahren - 90 * 60000)) || (p.arbeit && new Date(p.arbeit - 3 * 3600e3));
   const ende = p.arbeit || (p.fahren && new Date(+p.fahren + 60 * 60000));
@@ -1018,7 +1056,7 @@ async function holeFahrt(){
   const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
   if (istAbwesend()) return;
   const k = fahrtKonfig();
-  if (!m || !lage(m).an || !fahrtZeitfenster() || devSim().fenster) { delete DATEN.fehler.fahrt; return; }
+  if (!m || !lage(m).an || !fahrtZeitfenster() || devSim().fenster || devDemo()) { delete DATEN.fehler.fahrt; return; }
   if (!k.key || !k.ziel) { meldeFehler('fahrt', 'KONFIG'); return; }
   try {
     const von = k.start ? await koordinate(k.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
@@ -1082,7 +1120,7 @@ const MODULE = {
   fahrzeit: {
     render(opt){
       if (!fahrtZeitfenster()) return '';
-      if (!fahrtKonfig().key || !fahrtKonfig().ziel) return '';   // Hinweis steht in der Fehlerzeile (meldeFahrtKonfig)
+      if (!devDemo() && (!fahrtKonfig().key || !fahrtKonfig().ziel)) return '';   // Hinweis steht in der Fehlerzeile (meldeFahrtKonfig)
       const f = DATEN.fahrt;
       if (!f || Date.now() - f.stand > 20 * 60000) return '';          // veraltete Werte nicht anzeigen
       const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
@@ -1095,8 +1133,9 @@ const MODULE = {
   /* Akkustand: Symbol füllt sich passend, unter der Warnschwelle rot, Blitz = lädt */
   akku: {
     render(opt){
-      if (STROM.akku === null) return '';
-      const p = Math.round(STROM.akku * 100), breite = Math.max(p ? 1.5 : 0, 38 * p / 100).toFixed(1);
+      const akku = STROM.akku ?? (devDemo() ? 0.72 : null);
+      if (akku === null) return '';
+      const p = Math.round(akku * 100), breite = Math.max(p ? 1.5 : 0, 38 * p / 100).toFixed(1);
       const blitz = STROM.laedt ? '<path d="M24 3 L16 13.5 h6 L19.5 21 L29 10 h-6 z" fill="#ffd23f" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>' : '';
       return `<div class="akku${p < opt.warnUnter ? ' leer' : ''}">
         <svg viewBox="0 0 48 24"><rect x="1.5" y="3" width="42" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/>
@@ -1197,6 +1236,7 @@ function platziereModule(){
 function zeichneAlles(){
   schneePruefen();
   if (pruefeStrom()) return;            // abwesend: nichts zeichnen
+  devDaten();
   pruefeUrlaub();
   pruefeHandSync();
   pruefeFahrtFenster();
@@ -1211,6 +1251,7 @@ function zeichneAlles(){
   pruefeNacht();
   schneePruefen();                      // nach der Nacht-Prüfung: nachts nie Schnee
   zeichneKarussell();
+  passeGross();
   passeUhr();
   devPruefen();
   zeichneBand();
@@ -1356,12 +1397,12 @@ const WOCHE_INTERN = ['morgen routine', 'zur arbeit fahren', 'schlafen gehen!', 
 function wochenTage(){
   const n = new Date(), mo = new Date(n.getFullYear(), n.getMonth(), n.getDate() + (((8 - n.getDay()) % 7) || 7));
   let quelle = DATEN.woche;
-  if (devSim().woche && (!Array.isArray(quelle) || !quelle.length)) {         // Vorschau ohne echte Daten: Beispielwoche
+  if ((devSim().woche || devDemo()) && (!Array.isArray(quelle) || !quelle.length)) {         // Vorschau ohne echte Daten: Beispielwoche
     const t = (i, h, m) => new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + i, h, m).toISOString();
     quelle = [{ titel: 'Arbeit', start: t(0, 8, 0), ende: t(0, 16, 30) }, { titel: 'Arbeit', start: t(1, 9, 0), ende: t(1, 17, 0) }, { titel: 'Zahnarzt', start: t(1, 17, 30), ende: t(1, 18, 0) },
       { titel: 'Urlaub', ganztag: true, start: t(2, 0, 0), ende: t(3, 0, 0) }, { titel: 'Arbeit', start: t(4, 8, 0), ende: t(4, 15, 0) }, { titel: 'Sport', start: t(4, 18, 0), ende: t(4, 19, 0) }];
   }
-  if (!Array.isArray(quelle) || (DATEN.demo && !devSim().woche)) return null;
+  if (!Array.isArray(quelle) || (DATEN.demo && !devSim().woche && !devDemo())) return null;
   const arbeit = (modulDef('abfahrt').optionen.arbeit || ['Arbeit']).map(x => x.toLowerCase());
   return [0, 1, 2, 3, 4].map(i => {
     const tag = new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + i);
@@ -1619,7 +1660,7 @@ const SEITEN = {
   uebersicht(){ return { h: folie(''), uebersicht: true }; },
   /* Sonntagabend: die Woche Montag bis Freitag auf einen Blick */
   woche(){
-    const n = new Date(); if (!devSim().woche && (n.getDay() !== 0 || !istAbend())) return '';
+    const n = new Date(); if (!devSim().woche && !devDemo() && (n.getDay() !== 0 || !istAbend())) return '';
     const w = wochenTage(); if (!w) return '';
     const zeile = d => {
       const tag = `<b class="wo-t">${TAGE[d.tag.getDay()].slice(0, 2)}</b>`, ganz = d.ganz.map(esc).join(', ');
@@ -1649,6 +1690,7 @@ function desTages(liste, salz = 0){
 }
 const inhaltAn = id => EINST.inhalte[id] ?? CONFIG.inhalte[id].an;
 function istAbend(){
+  if (devDemo()) return true;
   const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = minDesTages(CONFIG.abend.von), b = minDesTages(CONFIG.abend.bis);
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
@@ -1999,14 +2041,31 @@ document.addEventListener('pointerup', async e => {
 });
 
 /* Uhr so groß wie möglich (halbe Breite bzw. Bildschirmhöhe), Datum deutlich kleiner darunter */
+/* Übersicht nur mit Wetter (oben links) und Uhr (oben rechts), unten nichts: beide so groß, dass sie fast aneinander grenzen */
+function passeGross(){
+  const sicht = id => { const x = instanzen.find(i => i.def.modul === id); return x && !x.el.hidden && x.el.innerHTML.trim() ? x : null; };
+  const uhr = sicht('uhr'), wetter = sicht('wetter'), b = $('#buehne');
+  const an = !!(uhr && wetter && instanzen.every(x => x === uhr || x === wetter || x.def.modul === 'akku' || x.el.hidden || !x.el.innerHTML.trim())
+    && lage(uhr.def).pos === 'or' && lage(wetter.def).pos === 'ol' && !imEditor() && !document.body.classList.contains('nacht') && innerWidth > innerHeight);
+  document.body.classList.toggle('gross', an);
+  if (!wetter) return;
+  const basis = lage(wetter.def).s;
+  if (!an) { wetter.el.style.setProperty('--s', basis); return; }
+  wetter.el.style.setProperty('--s', 1);
+  const ow = wetter.el.offsetWidth, oh = wetter.el.offsetHeight;
+  if (!ow || !oh) return;
+  const f = Math.min(b.clientWidth * 0.485 / ow, b.clientHeight * 0.62 / oh);
+  wetter.el.style.setProperty('--s', Math.max(basis, f).toFixed(3));
+}
 let uhrStand = '';
 function passeUhr(){
   const z = $('.uhr-zeit'), d = $('.uhr-datum');
   if (!z || !d || !z.offsetWidth) return;             // ausgeblendet: später messen
   const nacht = document.body.classList.contains('nacht');
-  const spalte = $('#buehne').clientWidth * (innerWidth > innerHeight ? 0.47 : 1);
+  const gross = document.body.classList.contains('gross');
+  const spalte = $('#buehne').clientWidth * (innerWidth > innerHeight ? (gross ? 0.485 : 0.47) : 1);
   // nur neu messen, wenn sich etwas geändert hat (der Text wird dabei neu erzeugt → style ist leer)
-  const stand = [nacht, innerWidth, innerHeight, spalte, z.textContent].join('|');
+  const stand = [nacht, gross, innerWidth, innerHeight, spalte, z.textContent].join('|');
   if (stand === uhrStand && (nacht || z.style.fontSize)) return;
   uhrStand = stand;
   z.style.fontSize = d.style.fontSize = '';
@@ -2018,7 +2077,7 @@ function passeUhr(){
     z.style.fontSize = Math.floor(Math.min(100 * breit / z.offsetWidth, (innerHeight - rand) / 0.86)) + 'px';
     return;
   }
-  const hoehe = innerHeight * (innerWidth > innerHeight ? 0.42 : 0.22);
+  const hoehe = innerHeight * (innerWidth > innerHeight ? (gross ? 0.6 : 0.42) : 0.22);
   const f = Math.min(100 * spalte / z.offsetWidth, hoehe);
   z.style.fontSize = f + 'px';
   d.style.fontSize = (f * 0.23) + 'px';
@@ -2195,7 +2254,9 @@ function zeigeModus(){
 }
 $('#modus').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  EINST.modus = b.dataset.modus; EINST.fest = null; KARUSSELL.id = null; schreibEinst(EINST);
+  EINST.modus = b.dataset.modus; EINST.fest = null; KARUSSELL.id = null;
+  if (devAn() && EINST.dev.sim && EINST.dev.sim.seite) { delete EINST.dev.sim.seite; EINST.dev.aktiv = null; }   // Entwickler-Vorschau: Schalter oben gelten voll
+  schreibEinst(EINST);
   zeigeModus(); zeichneAlles(); zeigeBedienung();
 });
 
@@ -2211,7 +2272,7 @@ $('#fotoDatei').addEventListener('change', async e => {
 $('#fotoWeg').addEventListener('click', async () => { if (confirm('Alle Fotos auf diesem Gerät löschen?')) { await loescheFotos(); fuelleFotos(); } });
 function fuelleBild(){ const c = bildCfg(); $('#eBFlip').checked = c.flip; $('#eBKatze').checked = c.katze; $('#eBGaming').checked = c.gaming; $('#eBName').checked = c.name; }
 function fuelleDev(){
-  $('#eDev').checked = devAn(); $('#devBox').hidden = !devAn();
+  $('#eDev').checked = devAn(); $('#devBox').hidden = !devAn(); $('#eDevDemo').checked = !devAn() || EINST.dev.demo !== false;
   $('#devListe').innerHTML = CONFIG.aenderungen.slice(0, 3).map((a, i) =>
     `<div class="p-zeile"><span>${esc(a.titel)} <i class="k-dim">· v${esc(a.v)}</i><br><small class="k-dim">${esc(a.text)}</small></span><input type="checkbox" data-dev="${i}" ${devAn() && EINST.dev.aktiv === i ? 'checked' : ''} aria-label="${esc(a.titel)} ansehen"></div>`).join('');
   $('#devListe').querySelectorAll('input').forEach(c => c.addEventListener('change', () => { if (c.checked) $('#devListe').querySelectorAll('input').forEach(o => { if (o !== c) o.checked = false; }); }));
@@ -2220,7 +2281,7 @@ $('#eDev').addEventListener('change', () => { $('#devBox').hidden = !$('#eDev').
 function uebernehmeDev(){
   if (!$('#eDev').checked) { EINST.dev = { an: false, sim: {}, bis: 0 }; return; }
   const c = $('#devListe').querySelector('input:checked'), a = c ? CONFIG.aenderungen[Number(c.dataset.dev)] : null;
-  EINST.dev = { an: true, bis: devAn() ? EINST.dev.bis : Date.now() + 2 * 3600e3, sim: a ? a.sim : {}, aktiv: a ? Number(c.dataset.dev) : null, titel: a ? a.titel : '' };
+  EINST.dev = { an: true, demo: $('#eDevDemo').checked, bis: devAn() ? EINST.dev.bis : Date.now() + 2 * 3600e3, sim: a ? a.sim : {}, aktiv: a ? Number(c.dataset.dev) : null, titel: a ? a.titel : '' };
   KARUSSELL.id = null;
 }
 function fuelleFehler(){

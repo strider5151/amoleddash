@@ -118,7 +118,8 @@ body.zeiger{cursor:default}
 .b-fehler{width:100%;max-height:40vh;overflow:hidden;background:#1d1006;border-top:.6vmin solid var(--warn);padding:1.4vmin 3vmin 2vmin;display:flex;flex-direction:column;gap:.5vmin}
 .b-fehler b{font-size:clamp(30px,9.6vmin,76px);font-weight:600;color:var(--warn);line-height:1.1}
 .b-fehler span{font-size:clamp(22px,6.6vmin,52px);color:var(--text);line-height:1.2}
-.b-los{margin:0 0 2vmin 3vmin;display:flex;align-items:center;gap:2.4vmin;font-size:clamp(46px,16vmin,128px);line-height:1;white-space:nowrap;color:var(--warn);opacity:.55}
+.b-los{margin:0 3vmin 2vmin 3vmin;align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:1.2vmin;text-align:right;font-size:clamp(40px,12vmin,96px);line-height:1;white-space:nowrap;color:var(--warn);opacity:.55}
+.b-los .l1{display:flex;align-items:center;gap:2vmin}
 .b-los svg{width:1.1em;height:1.1em}
 .b-los b{font-weight:600}
 .b-los span{font-weight:500;color:#ff7a4d}
@@ -499,10 +500,11 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.44.0 · 22.12.2026',
+  version: '0.45.0 · 22.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.45.0', titel: 'Losfahren-Overlay unten rechts', text: 'Zwei Zeilen (Auto + Uhrzeit, darunter „in x Min.“); entfällt, wo das Modul/die Seite Losfahren schon zu sehen ist', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
     { v: '0.44.0', titel: 'Entwickler-Modus mit Demo-Daten', text: 'Alle Schalter oben nutzbar, alle Module mit Beispielwerten gefüllt', sim: { modus: 'arbeit' } },
     { v: '0.44.0', titel: 'Übersicht: Uhr und Wetter größer', text: 'Ohne Module unten füllen Wetter und Uhr die Breite', sim: { modus: 'urlaub', seite: 'uebersicht' } },
     { v: '0.43.0', titel: 'Wochenübersicht in Spalten', text: 'Tag · Uhrzeit · Termin; ganztägig ohne Uhrzeit; nur Arbeit, Urlaub, frei', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
@@ -1273,10 +1275,13 @@ function zeichneBand(){
 function losfahrStreifen(){
   if (EINST.streifen === false || document.body.classList.contains('nacht') || document.body.classList.contains('abwesend') || imEditor()) return null;
   if (aktiverModusId() !== 'arbeit' || !fahrtZeitfenster()) return null;
+  const k = document.body.classList.contains('karussell') && !document.body.classList.contains('k-uebersicht'), cur = aktuelleFolie();
+  if (k && cur && cur.id === 'abfahrt') return null;                       // Seite „Losfahren“ zeigt es selbst
+  if (!k) { const x = instanzen.find(i => i.def.modul === 'abfahrt'); if (x && !x.el.hidden && x.el.innerHTML.trim()) return null; }   // Übersicht: Modul unten links zeigt es schon
   const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i || i.wecken) return null;
   const rest = i.rest, dauer = rest >= 60 ? `${Math.floor(rest / 60)} Std ${rest % 60} Min.` : `${rest} Min.`;
   const auto = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
-  return { klasse: i.klasse, html: `${auto}<b>${hm(i.zeit)}</b><span>${rest <= 0 ? 'jetzt' : 'in ' + dauer}</span>` };
+  return { klasse: i.klasse, html: `<div class="l1">${auto}<b>${hm(i.zeit)}</b></div><span>${rest <= 0 ? 'jetzt' : 'in ' + dauer}</span>` };
 }
 
 /* =====================================================================

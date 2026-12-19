@@ -115,17 +115,15 @@ body.zeiger{cursor:default}
 
 /* Unten: Fehlerbalken (bis ¼ der Höhe) und darüber das Losfahren-Overlay (halbtransparent, über jeder Seite) */
 #unten{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
-.b-fehler{width:100%;max-height:25vh;overflow:hidden;background:#1d1006;border-top:.6vmin solid var(--warn);padding:1.4vmin 3vmin 2vmin;display:flex;flex-direction:column;gap:.5vmin}
-.b-fehler b{font-size:clamp(24px,7.2vmin,56px);font-weight:600;color:var(--warn);line-height:1.1}
-.b-fehler span{font-size:clamp(18px,5vmin,40px);color:var(--text);line-height:1.2}
-.b-los{margin:0 0 2vmin 3vmin;display:flex;align-items:center;gap:2.4vmin;font-size:clamp(34px,12vmin,96px);line-height:1;white-space:nowrap;color:var(--warn);opacity:.72}
+.b-fehler{width:100%;max-height:40vh;overflow:hidden;background:#1d1006;border-top:.6vmin solid var(--warn);padding:1.4vmin 3vmin 2vmin;display:flex;flex-direction:column;gap:.5vmin}
+.b-fehler b{font-size:clamp(30px,9.6vmin,76px);font-weight:600;color:var(--warn);line-height:1.1}
+.b-fehler span{font-size:clamp(22px,6.6vmin,52px);color:var(--text);line-height:1.2}
+.b-los{margin:0 0 2vmin 3vmin;display:flex;align-items:center;gap:2.4vmin;font-size:clamp(46px,16vmin,128px);line-height:1;white-space:nowrap;color:var(--warn);opacity:.55}
 .b-los svg{width:1.1em;height:1.1em}
 .b-los b{font-weight:600}
 .b-los span{font-weight:500;color:#ff7a4d}
 .b-los.bald,.b-los.bald span{color:#ff8a3d}
 .b-los.jetzt,.b-los.jetzt span{color:var(--alarm)}
-body.fehler-an #buehne{bottom:calc(var(--fh,0px) + 8px)}
-body.fehler-an #karussell{bottom:calc(var(--fh,0px) + 4px)}   /* Seite weicht dem Fehlerbalken aus */
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
@@ -184,12 +182,12 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .k-in{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
 .k-label{font-size:clamp(26px,5.4vmin,52px);font-weight:500;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:var(--akzent);opacity:.8;margin-bottom:.7em;text-align:center}
 /* Wochenübersicht */
-.wo{display:flex;flex-direction:column;justify-content:space-between;gap:.12em;width:100%;font-size:1em;line-height:1.08}
-.wo-r{display:flex;align-items:baseline;gap:.5em;white-space:nowrap;text-align:left}
-.wo-t{flex:none;min-width:1.45em;font-weight:600;color:var(--akzent)}
-.wo-d{display:none}
-.wo-x{font-style:normal;font-size:.62em;color:var(--dim)}
-.wo-e{font-weight:400}.wo-e b{font-weight:600}.wo-g{color:var(--warn)}.wo-frei{color:var(--dim)}
+.wo{display:grid;grid-template-columns:auto auto 1fr;align-content:space-between;column-gap:.6em;row-gap:.12em;width:100%;font-size:1em;line-height:1.08;white-space:nowrap;text-align:left}
+.wo-t{font-weight:600;color:var(--akzent)}
+.wo-z{font-weight:500;font-variant-numeric:tabular-nums}
+.wo-n b{font-weight:600}.wo-n i{font-style:normal}
+.wo-voll{grid-column:2 / 4}
+.wo-g{color:var(--warn)}.wo-frei{color:var(--dim);font-weight:400}
 /* Uhr: nur Uhrzeit und Datum */
 .uz{display:flex;align-items:center;font-weight:300;line-height:.85;letter-spacing:-.03em;white-space:nowrap}
 .uz i{font-style:normal;position:relative;top:-.05em}
@@ -500,10 +498,13 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.42.0 · 22.12.2026',
+  version: '0.43.0 · 22.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.43.0', titel: 'Wochenübersicht in Spalten', text: 'Tag · Uhrzeit · Termin; ganztägig ohne Uhrzeit; nur Arbeit, Urlaub, frei', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
+    { v: '0.43.0', titel: 'Fehlerbalken als Overlay', text: 'Größer, schiebt nichts mehr, liegt über der Seite', sim: { fehler: true, seite: 'uhr' } },
+    { v: '0.43.0', titel: 'Losfahren überall', text: 'Größer, durchsichtiger, in jeder Ansicht außer Nacht (auch Übersicht)', sim: { modus: 'arbeit', fenster: true, seite: 'uebersicht' } },
     { v: '0.42.0', titel: 'Losfahren als Overlay', text: 'Groß, unten links, durchscheinend über jeder Seite', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
     { v: '0.42.0', titel: 'Fehlerbalken', text: 'Unten bis zu ¼ der Höhe, groß mit Hinweis', sim: { fehler: true, seite: 'uhr' } },
     { v: '0.42.0', titel: 'Wochenübersicht groß', text: 'Füllt den Bildschirm, Woche komplett sichtbar', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
@@ -1219,8 +1220,8 @@ function zeichneAlles(){
 function zeichneBand(){
   const alle = sichtbareFehler(), e = alle[0];
   const fh = e ? `<div class="b-fehler"><b>${esc(e.titel)}${alle.length > 1 ? ' · +' + (alle.length - 1) + ' weitere (Zahnrad)' : ''}</b><span>${esc(e.hinweis)}</span></div>` : '';
-  const st = losfahrStreifen(), kar = document.body.classList.contains('karussell') && !document.body.classList.contains('k-uebersicht');
-  const html = (st && kar ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '') + fh;
+  const st = losfahrStreifen();
+  const html = (st ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '') + fh;
   const u = $('#unten');
   if (u.innerHTML !== html) u.innerHTML = html;
   const bar = u.querySelector('.b-fehler');
@@ -1231,7 +1232,6 @@ function zeichneBand(){
 function losfahrStreifen(){
   if (EINST.streifen === false || document.body.classList.contains('nacht') || document.body.classList.contains('abwesend') || imEditor()) return null;
   if (aktiverModusId() !== 'arbeit' || !fahrtZeitfenster()) return null;
-  if (KARUSSELL.id === 'abfahrt' || KARUSSELL.id === 'uebersicht') return null;
   const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i || i.wecken) return null;
   const rest = i.rest, dauer = rest >= 60 ? `${Math.floor(rest / 60)} Std ${rest % 60} Min.` : `${rest} Min.`;
   const auto = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
@@ -1622,10 +1622,10 @@ const SEITEN = {
     const n = new Date(); if (!devSim().woche && (n.getDay() !== 0 || !istAbend())) return '';
     const w = wochenTage(); if (!w) return '';
     const zeile = d => {
-      const haupt = [d.arbeit && `<b>Arbeit ${d.arbeit}</b>`].concat(d.ganz.map(g => `<b class="wo-g">${esc(g)}</b>`)).filter(Boolean);
-      const extra = d.sonst.slice(0, 1).map(esc).concat(d.sonst.length > 1 ? ['+' + (d.sonst.length - 1)] : []).join(' ');
-      return `<div class="wo-r"><b class="wo-t">${TAGE[d.tag.getDay()].slice(0, 2)}</b><span class="wo-d">${tagMonat(d.tag)}</span>`
-        + `<span class="wo-e${haupt.length || extra ? '' : ' wo-frei'}">${haupt.join(' · ') || (extra ? '' : 'frei')}${extra ? `<i class="wo-x">${haupt.length ? ' · ' : ''}${extra}</i>` : ''}</span></div>`;
+      const tag = `<b class="wo-t">${TAGE[d.tag.getDay()].slice(0, 2)}</b>`, ganz = d.ganz.map(esc).join(', ');
+      if (d.arbeit) return tag + `<span class="wo-z">${d.arbeit}</span><span class="wo-n"><b>Arbeit</b>${ganz ? ' · <i class="wo-g">' + ganz + '</i>' : ''}</span>`;
+      if (ganz) return tag + `<span class="wo-n wo-voll"><b class="wo-g">${ganz}</b></span>`;
+      return tag + `<span class="wo-n wo-voll wo-frei">frei</span>`;
     };
     return folie(`<div class="wo">${w.map(zeile).join('')}</div>`);
   },

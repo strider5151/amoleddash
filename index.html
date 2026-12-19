@@ -106,7 +106,7 @@ body.zeiger{cursor:default}
 /* Termine: ohne Überschriften, der nächste groß */
 .t-liste{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3.4vmin;row-gap:1.6vmin;align-items:baseline}
 .t-titel,.t-zeit{font-size:clamp(18px,7.6vmin,58px);line-height:1.35;color:var(--dim);white-space:nowrap}
-.t-titel{overflow:hidden;text-overflow:ellipsis;font-weight:300}
+.t-titel{white-space:normal;overflow-wrap:anywhere;font-weight:300;line-height:1.15}
 .t-zeit{font-variant-numeric:tabular-nums;text-align:right}
 .t-zeit small{font-size:.5em;letter-spacing:.08em;color:var(--faint);margin-right:.5em}
 .t-titel.erster{color:var(--text)}
@@ -114,7 +114,20 @@ body.zeiger{cursor:default}
 .t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
 /* Statuspunkt (nur bei Fehlern sichtbar) */
-#status{position:fixed;bottom:10px;left:50%;font-size:clamp(14px,2.6vmin,22px);color:var(--dim);transform:translateX(-50%);pointer-events:none}
+#status{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;pointer-events:none;z-index:3}
+body.fehler-an #buehne{bottom:max(78px,env(safe-area-inset-bottom))}
+.b-fehler{display:flex;flex-direction:column;gap:.25em;min-width:0}
+.b-f{display:flex;flex-direction:column;line-height:1.2}
+.b-f b{font-size:clamp(15px,3vmin,24px);font-weight:600;color:var(--warn)}
+.b-f span{font-size:clamp(13px,2.5vmin,20px);color:var(--dim)}
+#k-band{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:3vmin;padding:.4vmin 1vmin 1vmin}
+#k-band[hidden]{display:none}
+.b-los{margin-left:auto;display:flex;align-items:center;gap:1.6vmin;font-size:clamp(22px,6.4vmin,52px);line-height:1;white-space:nowrap;color:var(--akzent)}
+.b-los svg{width:1.15em;height:1.15em}
+.b-los b{font-weight:600}
+.b-los span{font-weight:400;color:var(--text)}
+.b-los.bald{color:var(--warn)}.b-los.bald span{color:var(--warn)}
+.b-los.jetzt{color:var(--alarm)}.b-los.jetzt span{color:var(--alarm)}
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
@@ -251,23 +264,7 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
   font-weight:600;padding:.5em 1.1em;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:9;white-space:nowrap}
 #toast.an{opacity:1}
 @media (orientation:landscape){ #toast{left:16px;top:12px;bottom:auto;transform:none;font-size:clamp(16px,3.8vmin,26px)} }   /* quer: oben links, Kameraloch sitzt links mittig */
-@media (orientation:portrait){
-  #karussell{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
-  .uz{flex-direction:column}
-  .uz i{display:none}
-  .w1-z{flex-direction:column;gap:0}
-  .wd{grid-template-columns:auto}
-  .wd-sonne{flex-direction:column;align-items:flex-start}
-  .wd-sonne i{display:none}
-  .gh{align-items:center}
-  .wh{flex-direction:column;gap:.25em}
-  .wh-s{flex-direction:row;gap:.3em}
-  .wh-s small{width:2.4em}
-  .wm{flex-direction:column;gap:0}
-  .fz1{flex-direction:column}
-  .kt2{align-items:center;gap:.3em}
-  .kt2-r{flex-direction:column;align-items:center;gap:0;text-align:center}
-}
+
 
 /* Bedienung (Schalter + Zahnrad): nur nach Antippen sichtbar (kein statisches Element auf dem OLED) */
 #bedienung{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
@@ -294,7 +291,7 @@ body.editor #leiste[data-p="ml"]{bottom:auto;top:50%;transform:translateY(-50%)}
 body.editor #leiste[data-p="um"]{left:50%;transform:translateX(-50%)}
 body.editor #leiste[data-p="mm"]{left:50%;bottom:auto;top:50%;transform:translate(-50%,-50%)}
 body.editor #bedienung{display:none}
-@media (orientation:portrait){ body.editor #raster{display:none} }
+
 .platzhalter{font-size:16px;color:var(--dim);padding:14px 22px}
 
 /* Einstellungen */
@@ -329,28 +326,7 @@ body.editor #bedienung{display:none}
 /* quer: Kameraloch am linken Rand – Wettersymbol ca. 2 mm einrücken */
 @media (orientation:landscape){ .slot[data-p$="l"] .w-icon{margin-left:13px} }
 
-/* Hochkant: feste Reihenfolge von oben nach unten, die 3×3-Felder gelten nur quer */
-@media (orientation:portrait){
-  #buehne{display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-    top:max(8px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));
-    left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));padding-top:26px}
-  .slot{display:contents}
-  .modul{--ox:center;--oy:center}
-  .modul-akku{position:absolute;top:0;left:0;--ox:left;--oy:top}
-  .modul-uhr{order:1}
-  .modul-wetter{order:2}
-  .modul-termine{order:3;width:100%}
-  .modul-abfahrt{order:4}
-  .modul-fahrzeit{order:5}
-  .w-jetzt{gap:2vmin;justify-content:center}
-  .w-std{justify-content:center}
-  .w-icon{width:21vmin}
-  .w-temp{font-size:24vmin}
-  .w-grad span{font-size:18vmin}
-  .w-frost{width:8vmin}
-  .w-daten{font-size:5.6vmin}
-  body.nacht #buehne{padding:0 8px}     /* hochkant liegt die Kamera oben, nicht an der Seite */
-}
+
 </style>
 </head>
 <body>
@@ -360,6 +336,7 @@ body.editor #bedienung{display:none}
 <div id="karussell">
   <div id="k-kopf"><div id="k-akku"></div><div id="k-uhr"></div></div>
   <div id="k-flaeche"><div id="k-seite"></div></div>
+  <div id="k-band" hidden></div>
   <div id="k-punkte"></div>
 </div>
 <div id="toast"></div>
@@ -395,7 +372,7 @@ body.editor #bedienung{display:none}
       <button class="knopf haupt" id="editorKnopf">Layout bearbeiten</button>
       <button class="knopf" id="standardKnopf">Standard-Layout</button>
     </div>
-    <p class="hinweis">Der Akku erscheint unter 30 von selbst. Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner. Hochkant ist die Reihenfolge fest; die Größe wird je Ausrichtung getrennt gespeichert.</p>
+    <p class="hinweis">Der Akku erscheint unter 30 von selbst. Im Editor ziehst du die Module mit einem Finger auf eines von 3 × 3 Feldern. Mit zwei Fingern (auf dem Modul beginnen) machst du es größer oder kleiner.</p>
 
     <h3>Modi</h3>
     <p class="hinweis" id="nachtInfo"></p>
@@ -416,6 +393,12 @@ body.editor #bedienung{display:none}
     <div class="p-zeile"><span>Puffer vor Arbeitsbeginn (Min)</span><input type="number" id="eSpPuffer" min="0" max="60" step="1" aria-label="Puffer in Minuten"></div>
     <div class="p-zeile"><span>Fahrzeit + Fußweg aufrunden auf</span><select id="eSpRunden" aria-label="Aufrunden auf"><option value="0">nicht runden</option><option value="5">5 Min</option><option value="10">10 Min</option><option value="15">15 Min</option><option value="30">30 Min</option></select></div>
     <p class="hinweis" id="spInfo"></p>
+
+    <h3>Hinweise &amp; Fehler</h3>
+    <div class="p-zeile"><span>Losfahren-Streifen rechts unten (morgens, Arbeit)</span><input type="checkbox" id="eStreifen" aria-label="Losfahren-Streifen"></div>
+    <label>Letzte Meldungen</label>
+    <div id="fehlerLog" class="cd-liste"></div>
+    <div class="knoepfe"><button type="button" class="knopf" id="fehlerWeg">Log löschen</button></div>
 
     <h3>Schlafen gehen</h3>
     <div class="p-zeile"><span>Schlafdauer bis „Morgen Routine“ (Std)</span><input type="number" id="eSchlStd" min="4" max="12" step="0.5" aria-label="Schlafdauer in Stunden"></div>
@@ -508,7 +491,7 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.39.0 · 19.12.2026',
+  version: '0.40.0 · 21.12.2026',
   ort: { name: 'Meckenheim', lat: 50.628, lon: 7.027, tz: 'Europe/Berlin' },
 
   // Google-Kalender über dein Apps Script (siehe apps-script.gs).
@@ -608,7 +591,7 @@ function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) ||
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
   strom:null, tomtom:'', start:'', ziel:'', layout:{}, inhalte:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, festTag:null, nachtAus:0, zufall:false, letzterBefehl:null,
-  cdEvents:[], cdUrlaube:[], bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
+  cdEvents:[], cdUrlaube:[], fehlerLog:[], streifen:true, bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab
 if (EINST.cdDatum) { EINST.cdEvents.push({ name: EINST.cdName || 'Event', von: EINST.cdDatum, bis: EINST.cdDatum }); schreibEinst(EINST); }   // v0.29: ein Event → Liste
@@ -706,7 +689,7 @@ const lage = m => { const l = lageNormal(m); if (urlaubAktiv()) l.an = imUrlaubA
 /* sichtbar = eingeschaltet oder (Akku) Stand unter der Schwelle */
 const sichtbar = m => lage(m).an || (!!m.autoUnter && STROM.akku !== null && STROM.akku * 100 < m.autoUnter);
 const quer = () => innerWidth > innerHeight;
-const massFeld = () => quer() ? 's' : 'sh';        // Größe quer / hochkant getrennt
+const massFeld = () => 's';        // nur Querformat (Hochformat wird nicht mehr unterstützt)
 const imEditor = () => document.body.classList.contains('editor');
 
 /* ---------- Hilfen ---------- */
@@ -788,6 +771,37 @@ function wetterIcon(code, tag, opt = {}){
    ===================================================================== */
 const DATEN = { wetter: null, termine: null, fahrt: null, demo: false, fehler: {} };
 
+/* ---------- Fehler: Klartext, Hinweis, Lösung; Log im Zahnrad (ohne Adressen/Schlüssel) ---------- */
+const FEHLER_SEIT = {};
+function fehlerInfo(q, roh){
+  const r = String(roh || ''), netz = /failed to fetch|networkerror|load failed|network request failed|timeout|abort/i.test(r), http = (r.match(/HTTP (\d+)/) || [])[1];
+  const x = (titel, hinweis) => ({ titel, hinweis });
+  if (q === 'wetter') return netz ? x('Wetter nicht erreichbar', 'Kein Internet oder Wetterdienst gestört. Neuer Versuch jede Minute.')
+    : http ? x('Wetterdienst meldet Fehler (' + http + ')', 'Meist kurz. Wird jede Minute neu versucht.') : x('Wetter: unbekannter Fehler', 'Meldung dem Entwickler nennen: ' + r);
+  if (q === 'kalender') return /token/i.test(r) ? x('Kalender: Token falsch', 'Token im Zahnrad prüfen, er muss zum Apps Script passen.')
+    : netz ? x('Kalender nicht erreichbar', 'WLAN prüfen; sonst Adresse (…/exec) im Zahnrad prüfen oder das Apps Script neu bereitstellen.')
+    : http ? x('Kalender antwortet mit Fehler (' + http + ')', 'Apps Script: Bereitstellungen verwalten → Bearbeiten → Version „Neu“; Zugriff „Jeder“.') : x('Kalender: unbekannter Fehler', 'Meldung dem Entwickler nennen: ' + r);
+  if (q === 'fahrt') return r === 'KONFIG' ? x('Fahrzeit nicht eingerichtet', 'TomTom-Schlüssel und Ziel im Zahnrad (oder im Apps Script) eintragen.')
+    : /abgelehnt/i.test(r) ? x('Fahrzeit: Schlüssel abgelehnt', 'TomTom-Schlüssel im Zahnrad oder Apps Script prüfen.')
+    : /adresse/i.test(r) ? x('Fahrzeit: Adresse nicht gefunden', 'Start oder Ziel genauer eintragen (Straße, Ort) oder als „Breite,Länge“.')
+    : http === '429' ? x('Fahrzeit: Tageslimit erreicht', 'Das kostenlose TomTom-Kontingent ist aufgebraucht, morgen wieder.')
+    : netz ? x('Fahrzeit nicht erreichbar', 'Internet prüfen. Neuer Versuch jede Minute.') : x('Fahrzeit: unbekannter Fehler', 'Meldung dem Entwickler nennen: ' + r);
+  return x(q + ': Fehler', r);
+}
+function meldeFehler(q, roh){
+  const neu = DATEN.fehler[q] !== roh;
+  DATEN.fehler[q] = roh; FEHLER_SEIT[q] = FEHLER_SEIT[q] || Date.now();
+  if (!neu) return;
+  const l = EINST.fehlerLog = (EINST.fehlerLog || []).concat({ t: Date.now(), q, roh: String(roh).slice(0, 120) }).slice(-20);
+  try { schreibEinst(EINST); } catch(e) {}
+}
+/* Auf dem Bildschirm erst, wenn ein Fehler 3 Minuten anhält (kurze Aussetzer, WLAN-Wechsel) */
+function sichtbareFehler(){
+  for (const k of Object.keys(FEHLER_SEIT)) if (!DATEN.fehler[k]) delete FEHLER_SEIT[k];
+  return Object.entries(DATEN.fehler).filter(([q]) => Date.now() - (FEHLER_SEIT[q] || Date.now()) >= 180000 || (EINST.dev && EINST.dev.an))
+    .map(([q, roh]) => Object.assign({ q }, fehlerInfo(q, roh)));
+}
+
 let wetterNeu = null, termineNeu = null, termineNr = 0;
 async function holeWetter(){
   clearTimeout(wetterNeu);
@@ -804,7 +818,7 @@ async function holeWetter(){
     DATEN.wetter = await r.json();
     delete DATEN.fehler.wetter;
   } catch(e) {
-    DATEN.fehler.wetter = 'Wetter: ' + e.message;
+    meldeFehler('wetter', e.message);
     wetterNeu = setTimeout(holeWetter, 60000);          // z. B. WLAN nach Neustart noch nicht da
   }
   zeichneAlles();
@@ -842,7 +856,7 @@ async function holeTermine(){
     delete DATEN.fehler.kalender;
   } catch(e) {
     if (nr !== termineNr) return;
-    DATEN.fehler.kalender = 'Kalender: ' + e.message;
+    meldeFehler('kalender', e.message);
     termineNeu = setTimeout(holeTermine, 60000);
   }
   zeichneAlles();
@@ -972,7 +986,8 @@ async function holeFahrt(){
   const m = CONFIG.module.find(x => x.modul === 'fahrzeit');
   if (istAbwesend()) return;
   const k = fahrtKonfig();
-  if (!m || !lage(m).an || !k.key || !k.ziel || !fahrtZeitfenster()) { delete DATEN.fehler.fahrt; return; }
+  if (!m || !lage(m).an || !fahrtZeitfenster()) { delete DATEN.fehler.fahrt; return; }
+  if (!k.key || !k.ziel) { meldeFehler('fahrt', 'KONFIG'); return; }
   try {
     const von = k.start ? await koordinate(k.start) : CONFIG.ort.lat + ',' + CONFIG.ort.lon;
     const nach = await koordinate(k.ziel);
@@ -983,7 +998,7 @@ async function holeFahrt(){
     DATEN.fahrt = { sek: z.travelTimeInSeconds, stauMin: Math.max(0, Math.round((z.travelTimeInSeconds - ohne) / 60)), meter: z.lengthInMeters, stand: Date.now() };
     delete DATEN.fehler.fahrt;
   } catch(e) {
-    DATEN.fehler.fahrt = 'Fahrzeit: ' + e.message;
+    meldeFehler('fahrt', e.message);
     fahrtNeu = setTimeout(holeFahrt, 60000);
   }
   zeichneAlles();
@@ -1035,7 +1050,7 @@ const MODULE = {
   fahrzeit: {
     render(opt){
       if (!fahrtZeitfenster()) return '';
-      if (!fahrtKonfig().key || !fahrtKonfig().ziel) return `<div class="fz-info">Fahrzeit: TomTom-Schlüssel und Ziel im Zahnrad eintragen</div>`;
+      if (!fahrtKonfig().key || !fahrtKonfig().ziel) return '';   // Hinweis steht in der Fehlerzeile (meldeFahrtKonfig)
       const f = DATEN.fahrt;
       if (!f || Date.now() - f.stand > 20 * 60000) return '';          // veraltete Werte nicht anzeigen
       const klasse = f.stauMin >= opt.dichtAbMin ? 'fz-dicht' : f.stauMin >= opt.stauAbMin ? 'fz-stau' : 'fz-frei';
@@ -1165,8 +1180,31 @@ function zeichneAlles(){
   schneePruefen();                      // nach der Nacht-Prüfung: nachts nie Schnee
   zeichneKarussell();
   passeUhr();
-  const info = Object.values(DATEN.fehler);
-  $('#status').textContent = info.join(' · ');
+  zeichneBand();
+}
+/* Unterer Streifen: links Fehler mit Hinweis, rechts (morgens im Arbeitsmodus) Losfahren. Im Karussell eigene Zeile, sonst fest unten. */
+function zeichneBand(){
+  const alle = sichtbareFehler(), f = alle.slice(0, 1);
+  const fh = f.map(e => `<div class="b-f"><b>${esc(e.titel)}${alle.length > 1 ? ' · +' + (alle.length - 1) + ' weitere (Zahnrad)' : ''}</b><span>${esc(e.hinweis)}</span></div>`).join('');
+  const st = losfahrStreifen();
+  const kar = document.body.classList.contains('karussell') && !document.body.classList.contains('k-uebersicht');
+  const html = (fh ? `<div class="b-fehler">${fh}</div>` : '') + (st && kar ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '');
+  const band = $('#k-band'), stat = $('#status');
+  const hb = kar ? html : '', hs = kar ? '' : (fh ? `<div class="b-fehler">${fh}</div>` : '');
+  if (band.innerHTML !== hb) band.innerHTML = hb;
+  if (stat.innerHTML !== hs) stat.innerHTML = hs;
+  band.hidden = !hb;
+  document.body.classList.toggle('fehler-an', !!fh && !kar);
+}
+/* Losfahren-Streifen rechts unten auf jeder Karussell-Seite (außer Losfahren selbst und Übersicht) */
+function losfahrStreifen(){
+  if (EINST.streifen === false || document.body.classList.contains('nacht') || document.body.classList.contains('abwesend') || imEditor()) return null;
+  if (aktiverModusId() !== 'arbeit' || !fahrtZeitfenster()) return null;
+  if (KARUSSELL.id === 'abfahrt' || KARUSSELL.id === 'uebersicht') return null;
+  const i = abfahrtInfo(modulDef('abfahrt').optionen); if (!i || i.wecken) return null;
+  const rest = i.rest, dauer = rest >= 60 ? `${Math.floor(rest / 60)} Std ${rest % 60} Min.` : `${rest} Min.`;
+  const auto = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-5l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v5H3zM3 12h18M6 17v2M18 17v2M6.5 14.5h.01M17.5 14.5h.01"/></svg>`;
+  return { klasse: i.klasse, html: `${auto}<b>${hm(i.zeit)}</b><span>${rest <= 0 ? 'jetzt' : 'in ' + dauer}</span>` };
 }
 
 /* =====================================================================
@@ -1483,7 +1521,7 @@ const SEITEN = {
   /* Zitat: zwei Zeilen riesig nacheinander, dann die Person, am Ende der QR-Code im Vollbild */
   zitat(){
     const [text, autor, quelle] = desTages(ZITATE);
-    const hoch = !quer(), maxC = hoch ? 10 : 15, pro = hoch ? 6 : 2;
+    const maxC = 15, pro = 2;
     const zeilen = []; let z = '';
     for (const w of text.split(' ')) { if (z && (z + ' ' + w).length > maxC) { zeilen.push(z); z = w; } else z = z ? z + ' ' + w : w; }
     if (z) zeilen.push(z);
@@ -2132,6 +2170,13 @@ $('#fotoDatei').addEventListener('change', async e => {
 });
 $('#fotoWeg').addEventListener('click', async () => { if (confirm('Alle Fotos auf diesem Gerät löschen?')) { await loescheFotos(); fuelleFotos(); } });
 function fuelleBild(){ const c = bildCfg(); $('#eBFlip').checked = c.flip; $('#eBKatze').checked = c.katze; $('#eBGaming').checked = c.gaming; $('#eBName').checked = c.name; }
+function fuelleFehler(){
+  $('#eStreifen').checked = EINST.streifen !== false;
+  const l = (EINST.fehlerLog || []).slice().reverse();
+  $('#fehlerLog').innerHTML = l.length ? l.map(e => { const i = fehlerInfo(e.q, e.roh), d = new Date(e.t);
+    return `<div class="cd-k"><span>${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}. ${hm(d)} · ${esc(i.titel)}<br><small>${esc(i.hinweis)}</small></span></div>`; }).join('') : '<p class="hinweis">Keine Fehler seit dem letzten Löschen.</p>';
+}
+$('#fehlerWeg').addEventListener('click', () => { EINST.fehlerLog = []; schreibEinst(EINST); fuelleFehler(); });
 function fuelleSchlafen(){ const c = schlafCfg(); $('#eSchlStd').value = c.stunden; $('#eSchlFenster').value = c.fensterMin; }
 function fuelleSpaetest(){
   const c = spaetestCfg();
@@ -2183,7 +2228,7 @@ function oeffnePanel(){
     + (ne.routine ? `(Beginn „${CONFIG.nacht.endeBeiTermin[0]}“).` : `(feste Zeit, kein Routine-Termin gefunden).`);
   $('#eTakt').innerHTML = CONFIG.karussell.wahl.map(v => `<option value="${v}">${v} s</option>`).join('');
   $('#eTakt').value = takt(); $('#eTag').value = tagBeiAuto();
-  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleBild(); if (!FOTO.items) ladeFotos().then(fuelleFotos); fuelleFotos();
+  fuelleCountdown(); fuelleSpaetest(); fuelleSchlafen(); fuelleFehler(); fuelleBild(); if (!FOTO.items) ladeFotos().then(fuelleFotos); fuelleFotos();
   $('#eCdEvent').checked = EINST.cdEvent; $('#eCdUrlaub').checked = EINST.cdUrlaub;
   modiEntwurf = JSON.parse(JSON.stringify(modiAlle())); modiAktuell = 'standard';
   $('#eProfil').value = '';                 // keinen Zwischenstand der letzten Sitzung übernehmen
@@ -2257,6 +2302,7 @@ function uebernehmen(){
   { const alt = bildKey(); EINST.bild = { flip: $('#eBFlip').checked, katze: $('#eBKatze').checked, gaming: $('#eBGaming').checked, name: $('#eBName').checked };
     if (bildKey() !== alt) { BILD.pool = null; BILD.wahl = null; try { localStorage.removeItem(BILD_SPEICHER); } catch(e) {} } }
   EINST.rahmen = { foto: $('#eRFoto').checked, bild: $('#eRBild').checked, sek: Number($('#eRSek').value) || 60 }; RAHMEN.wahl = null;
+  EINST.streifen = $('#eStreifen').checked;
   EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)) };
   EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');

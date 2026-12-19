@@ -113,21 +113,19 @@ body.zeiger{cursor:default}
 .t-zeit.erster{color:var(--akzent)}
 .t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
-/* Statuspunkt (nur bei Fehlern sichtbar) */
-#status{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;pointer-events:none;z-index:3}
-body.fehler-an #buehne{bottom:max(78px,env(safe-area-inset-bottom))}
-.b-fehler{display:flex;flex-direction:column;gap:.25em;min-width:0}
-.b-f{display:flex;flex-direction:column;line-height:1.2}
-.b-f b{font-size:clamp(15px,3vmin,24px);font-weight:600;color:var(--warn)}
-.b-f span{font-size:clamp(13px,2.5vmin,20px);color:var(--dim)}
-#k-band{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:3vmin;padding:.4vmin 1vmin 1vmin}
-#k-band[hidden]{display:none}
-.b-los{margin-left:auto;display:flex;align-items:center;gap:1.6vmin;font-size:clamp(22px,6.4vmin,52px);line-height:1;white-space:nowrap;color:var(--akzent)}
-.b-los svg{width:1.15em;height:1.15em}
+/* Unten: Fehlerbalken (bis ¼ der Höhe) und darüber das Losfahren-Overlay (halbtransparent, über jeder Seite) */
+#unten{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+.b-fehler{width:100%;max-height:25vh;overflow:hidden;background:#1d1006;border-top:.6vmin solid var(--warn);padding:1.4vmin 3vmin 2vmin;display:flex;flex-direction:column;gap:.5vmin}
+.b-fehler b{font-size:clamp(24px,7.2vmin,56px);font-weight:600;color:var(--warn);line-height:1.1}
+.b-fehler span{font-size:clamp(18px,5vmin,40px);color:var(--text);line-height:1.2}
+.b-los{margin:0 0 2vmin 3vmin;display:flex;align-items:center;gap:2.4vmin;font-size:clamp(34px,12vmin,96px);line-height:1;white-space:nowrap;color:var(--warn);opacity:.72}
+.b-los svg{width:1.1em;height:1.1em}
 .b-los b{font-weight:600}
-.b-los span{font-weight:400;color:var(--text)}
-.b-los.bald{color:var(--warn)}.b-los.bald span{color:var(--warn)}
-.b-los.jetzt{color:var(--alarm)}.b-los.jetzt span{color:var(--alarm)}
+.b-los span{font-weight:500;color:#ff7a4d}
+.b-los.bald,.b-los.bald span{color:#ff8a3d}
+.b-los.jetzt,.b-los.jetzt span{color:var(--alarm)}
+body.fehler-an #buehne{bottom:calc(var(--fh,0px) + 8px)}
+body.fehler-an #karussell{bottom:calc(var(--fh,0px) + 4px)}   /* Seite weicht dem Fehlerbalken aus */
 
 /* Nacht */
 #schnee{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;transition:opacity 4s}
@@ -151,7 +149,7 @@ body.nacht .slot:not(:has(.modul[data-nacht="an"])){display:none}
 body.nacht .modul-uhr{width:100%}
 
 /* Abwesend (Strom weg): alles schwarz = OLED-Pixel aus */
-body.abwesend #buehne,body.abwesend #karussell,body.abwesend #status{visibility:hidden}
+body.abwesend #buehne,body.abwesend #karussell,body.abwesend #unten{visibility:hidden}
 
 /* Karussell „Big Mode“: jede Folie füllt den Platz, passeSeite() sucht die größte Schrift, die noch passt */
 #karussell{display:none;position:fixed;top:max(4px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));
@@ -186,11 +184,11 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .k-in{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
 .k-label{font-size:clamp(26px,5.4vmin,52px);font-weight:500;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:var(--akzent);opacity:.8;margin-bottom:.7em;text-align:center}
 /* Wochenübersicht */
-.wo{display:flex;flex-direction:column;gap:.25em;width:100%;font-size:1em;line-height:1.12}
+.wo{display:flex;flex-direction:column;justify-content:space-between;gap:.12em;width:100%;font-size:1em;line-height:1.08}
 .wo-r{display:flex;align-items:baseline;gap:.5em;white-space:nowrap;text-align:left}
-.wo-t{flex:none;width:1.4em;font-weight:600;color:var(--akzent)}
-.wo-d{flex:none;width:2.6em;font-size:.6em;color:var(--dim)}
-.wo-x{font-style:normal;font-size:.7em;color:var(--dim)}
+.wo-t{flex:none;min-width:1.45em;font-weight:600;color:var(--akzent)}
+.wo-d{display:none}
+.wo-x{font-style:normal;font-size:.62em;color:var(--dim)}
 .wo-e{font-weight:400}.wo-e b{font-weight:600}.wo-g{color:var(--warn)}.wo-frei{color:var(--dim)}
 /* Uhr: nur Uhrzeit und Datum */
 .uz{display:flex;align-items:center;font-weight:300;line-height:.85;letter-spacing:-.03em;white-space:nowrap}
@@ -274,6 +272,7 @@ body.dev #devBadge{display:block}
 body.zeiger #bedienung{opacity:1;pointer-events:auto}
 #modus{display:flex;padding:3px;gap:2px;background:#141412;border-radius:26px}
 #modus button{min-width:52px;height:42px;padding:0 11px;border:0;border-radius:22px;background:none;color:#8a857c;font:inherit;font-size:15px;cursor:pointer}
+#modusName{display:flex;align-items:center;padding:0 12px 0 14px;font-size:15px;color:#f0b46a;white-space:nowrap}
 #modus button[aria-pressed="true"]{background:#f0b46a;color:#1a1204;font-weight:600}
 #zahnrad{width:48px;height:48px;border-radius:50%;border:0;background:#141412;color:var(--dim);display:grid;place-items:center}
 #zahnrad svg{width:24px;height:24px}
@@ -338,7 +337,6 @@ body.editor #bedienung{display:none}
 <div id="karussell">
   <div id="k-kopf"><div id="k-akku"></div><div id="k-uhr"></div></div>
   <div id="k-flaeche"><div id="k-seite"></div></div>
-  <div id="k-band" hidden></div>
   <div id="k-punkte"></div>
 </div>
 <div id="toast"></div>
@@ -347,11 +345,12 @@ body.editor #bedienung{display:none}
   <button class="knopf haupt" id="editorFertig">Fertig</button>
   <button class="knopf" id="editorStandard">Standard</button>
 </div>
-<div id="status"></div>
+<div id="unten"></div>
 <div id="dimmer"></div>
 
 <div id="bedienung">
 <div id="modus" role="group" aria-label="Anzeigemodus">
+  <span id="modusName"></span>
   <button data-modus="auto">Auto</button><button data-modus="nacht">Nacht</button><button data-modus="karussell">Karussell</button><button data-modus="info">Übersicht</button>
 </div>
 <button id="zahnrad" aria-label="Einstellungen">
@@ -416,8 +415,9 @@ body.editor #bedienung{display:none}
 
     <h3>Eigene Fotos &amp; Bilderrahmen</h3>
     <div class="p-zeile"><span id="fotoAnz">Fotos auf diesem Gerät</span></div>
-    <div class="knoepfe"><button type="button" class="knopf" id="fotoNeu">+ Fotos hinzufügen</button><button type="button" class="knopf" id="fotoWeg">Alle löschen</button></div>
-    <input type="file" id="fotoDatei" accept="image/*" multiple hidden>
+    <div class="knoepfe"><label class="knopf" for="fotoDatei" id="fotoNeu" style="display:inline-flex;align-items:center">+ Fotos hinzufügen</label><button type="button" class="knopf" id="fotoWeg">Alle löschen</button></div>
+    <input type="file" id="fotoDatei" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+    <p class="hinweis">Öffnet sich keine Dateiauswahl: In Fully Kiosk unter Einstellungen → Web-Inhalte die Dateiauswahl/den Upload erlauben (Name je nach Version) oder die Fotos über den Google-Drive-Ordner einbinden.</p>
     <div class="p-zeile"><span>Bilderrahmen: eigene Fotos (auch Drive)</span><input type="checkbox" id="eRFoto" aria-label="Rahmen eigene Fotos"></div>
     <div class="p-zeile"><span>Bilderrahmen: Memes, Katzen, Gaming</span><input type="checkbox" id="eRBild" aria-label="Rahmen Memes"></div>
     <div class="p-zeile"><span>Bild wechselt alle</span><select id="eRSek" aria-label="Wechselzeit"><option value="15">15 Sek</option><option value="30">30 Sek</option><option value="60">1 Min</option><option value="120">2 Min</option><option value="300">5 Min</option></select></div>
@@ -500,10 +500,13 @@ body.editor #bedienung{display:none}
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.41.0 · 21.12.2026',
+  version: '0.42.0 · 22.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.42.0', titel: 'Losfahren als Overlay', text: 'Groß, unten links, durchscheinend über jeder Seite', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
+    { v: '0.42.0', titel: 'Fehlerbalken', text: 'Unten bis zu ¼ der Höhe, groß mit Hinweis', sim: { fehler: true, seite: 'uhr' } },
+    { v: '0.42.0', titel: 'Wochenübersicht groß', text: 'Füllt den Bildschirm, Woche komplett sichtbar', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
     { v: '0.40.0', titel: 'Losfahren-Streifen', text: 'Rechts unten: Auto, Abfahrtszeit, „in x Min.“ (Arbeit, morgens)', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
     { v: '0.40.0', titel: 'Fehlerzeile mit Hinweis', text: 'Klartext, Grund und Lösung, links unten', sim: { fehler: true, seite: 'uhr' } },
     { v: '0.38.0', titel: 'Wochenübersicht Mo–Fr', text: 'Sonntagabend im Modus Arbeit', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
@@ -1210,22 +1213,21 @@ function zeichneAlles(){
   passeUhr();
   devPruefen();
   zeichneBand();
+  { const pd = profilDef(), t = 'Modus: ' + (pd ? pd.name : '–'); if ($('#modusName').textContent !== t) $('#modusName').textContent = t; }
 }
-/* Unterer Streifen: links Fehler mit Hinweis, rechts (morgens im Arbeitsmodus) Losfahren. Im Karussell eigene Zeile, sonst fest unten. */
+/* Unten: Fehlerbalken und (morgens im Arbeitsmodus) Losfahren-Overlay */
 function zeichneBand(){
-  const alle = sichtbareFehler(), f = alle.slice(0, 1);
-  const fh = f.map(e => `<div class="b-f"><b>${esc(e.titel)}${alle.length > 1 ? ' · +' + (alle.length - 1) + ' weitere (Zahnrad)' : ''}</b><span>${esc(e.hinweis)}</span></div>`).join('');
-  const st = losfahrStreifen();
-  const kar = document.body.classList.contains('karussell') && !document.body.classList.contains('k-uebersicht');
-  const html = (fh ? `<div class="b-fehler">${fh}</div>` : '') + (st && kar ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '');
-  const band = $('#k-band'), stat = $('#status');
-  const hb = kar ? html : '', hs = kar ? '' : (fh ? `<div class="b-fehler">${fh}</div>` : '');
-  if (band.innerHTML !== hb) band.innerHTML = hb;
-  if (stat.innerHTML !== hs) stat.innerHTML = hs;
-  band.hidden = !hb;
-  document.body.classList.toggle('fehler-an', !!fh && !kar);
+  const alle = sichtbareFehler(), e = alle[0];
+  const fh = e ? `<div class="b-fehler"><b>${esc(e.titel)}${alle.length > 1 ? ' · +' + (alle.length - 1) + ' weitere (Zahnrad)' : ''}</b><span>${esc(e.hinweis)}</span></div>` : '';
+  const st = losfahrStreifen(), kar = document.body.classList.contains('karussell') && !document.body.classList.contains('k-uebersicht');
+  const html = (st && kar ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '') + fh;
+  const u = $('#unten');
+  if (u.innerHTML !== html) u.innerHTML = html;
+  const bar = u.querySelector('.b-fehler');
+  document.documentElement.style.setProperty('--fh', (bar ? bar.offsetHeight : 0) + 'px');
+  document.body.classList.toggle('fehler-an', !!fh);
 }
-/* Losfahren-Streifen rechts unten auf jeder Karussell-Seite (außer Losfahren selbst und Übersicht) */
+/* Losfahren-Overlay unten links auf jeder Karussell-Seite (außer Losfahren selbst und Übersicht) */
 function losfahrStreifen(){
   if (EINST.streifen === false || document.body.classList.contains('nacht') || document.body.classList.contains('abwesend') || imEditor()) return null;
   if (aktiverModusId() !== 'arbeit' || !fahrtZeitfenster()) return null;
@@ -1625,7 +1627,7 @@ const SEITEN = {
       return `<div class="wo-r"><b class="wo-t">${TAGE[d.tag.getDay()].slice(0, 2)}</b><span class="wo-d">${tagMonat(d.tag)}</span>`
         + `<span class="wo-e${haupt.length || extra ? '' : ' wo-frei'}">${haupt.join(' · ') || (extra ? '' : 'frei')}${extra ? `<i class="wo-x">${haupt.length ? ' · ' : ''}${extra}</i>` : ''}</span></div>`;
     };
-    return folie(`<div class="k-label">Die Woche</div><div class="wo">${w.map(zeile).join('')}</div>`);
+    return folie(`<div class="wo">${w.map(zeile).join('')}</div>`);
   },
   countdown(){
     const zeilen = [];
@@ -2188,6 +2190,7 @@ function zeigeBedienung(){
   zeigerTimer = setTimeout(() => document.body.classList.remove('zeiger'), 5000);
 }
 function zeigeModus(){
+  const pd = profilDef(); $('#modusName').textContent = 'Modus: ' + (pd ? pd.name : '–');
   document.querySelectorAll('#modus button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modus === modus()));
 }
 $('#modus').addEventListener('click', e => {
@@ -2201,7 +2204,6 @@ function fuelleFotos(){
   const c = rahmenCfg(); $('#eRFoto').checked = c.foto; $('#eRBild').checked = c.bild; $('#eRSek').value = String(c.sek);
   $('#fotoAnz').textContent = FOTO.items ? FOTO.items.length + ' Foto(s) auf diesem Gerät' : 'Fotos werden geladen …';
 }
-$('#fotoNeu').addEventListener('click', () => $('#fotoDatei').click());
 $('#fotoDatei').addEventListener('change', async e => {
   const d = [...e.target.files]; e.target.value = ''; if (!d.length) return;
   $('#fotoAnz').textContent = 'Speichere …'; const n = await speichereFotos(d); fuelleFotos(); toast(n + ' Foto(s) gespeichert');

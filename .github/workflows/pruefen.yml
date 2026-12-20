@@ -1,0 +1,21 @@
+name: Prüfen
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Syntax, Version, Geheimnisse
+        run: node tools/pruefen.js
+      - name: Ansichten testen (Playwright)
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/pw/node_modules node tools/ansichten.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ansichten, path: bilder/ }

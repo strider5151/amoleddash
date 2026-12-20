@@ -6,14 +6,14 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 ## Regeln
 - **Öffentliches Repo: nie Persönliches oder Geheimnisse eintragen** (Token, API-Schlüssel, Passwörter, E-Mail, Adressen, Namen, Kalender-IDs). Geheimnisse liegen nur auf dem Handy (Zahnrad) bzw. im Apps Script; im Code höchstens Platzhalter.
 - Lokal (nicht im Repo, nur am PC): `apps-script-mit-token.gs` (echte Werte), `NOTIZEN-PRIVAT.md` (vollständige alte Projektnotizen mit Hintergründen).
-- **Bei jeder Änderung `CONFIG.version` hochzählen** (`'x.y.z · TT.MM.JJJJ'`). Die Seite prüft alle 10 min die Online-Version und lädt nur bei Abweichung neu.
+- **Bei jeder Änderung Version hochzählen mit `tools/version.sh x.y.z TT.MM.JJJJ`** (setzt `CONFIG.version` in `app.js` und die `?v=`/`app-version` in `index.html`). Vor dem Commit `node tools/pruefen.js` (Syntax, Versionen gleich, Eintrag in `CONFIG.aenderungen`, keine Geheimnisse); dasselbe plus Playwright-Screenshots (`tools/ansichten.js`) läuft als GitHub Action. Die Seite prüft alle 10 min `app-version` in `index.html` und lädt nur bei Abweichung neu.
 - **Veröffentlichen = committen und pushen** (Branch `main`). GitHub Pages ist ca. 1 min später live, Fully lädt spätestens 10 min danach.
 - **Vollautomatisch:** Ist direktes Pushen auf `main` nicht erlaubt (Cloud-Sitzung mit eigenem Branch), nach dem Push ohne Rückfrage PR anlegen und selbst mergen (`gh api -X PUT repos/strider5151/amoleddash/pulls/<n>/merge`). Freigaben dafür: `.claude/settings.json`.
 - Anzeige wird aus ca. 2 m gelesen: **Größe und Lesbarkeit vor Informationsdichte**. OLED: schwarzer Hintergrund, Pixel-Shift.
 - Diese Datei kurz halten (aktueller Stand, keine Chronik). Chronik = Git-Log.
 
 ## Dateien
-- `index.html` – die App (Vanilla JS, eine Datei, ca. 2.000 Zeilen). Nicht ganz einlesen: per Suche zu den Namen unten springen.
+- `index.html` – nur Gerüst + Zahnrad-HTML. `style.css`, `app.js` (Logik, ca. 2.100 Zeilen, nicht ganz einlesen: per Suche zu den Namen unten springen), `texte.js` (Zitate & Texte, lädt vor `app.js`), `sw.js` (Service Worker: Netz zuerst, offline die letzte Kopie). Alle Namen unten stehen in `app.js`, sofern nicht anders genannt.
 - `t.html` – Teilen-Seite für Zitate (Ziel des QR-Codes: Kopieren, Teilen, WhatsApp).
 - `apps-script.gs` – Vorlage der Google-Apps-Script-Brücke (Kalender als JSON, Fahrzeit-Daten). Nach Änderungen am echten Script: Bereitstellungen verwalten → Bearbeiten → Version „Neu“.
 
@@ -39,7 +39,8 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - Nacht: `pruefeNacht`, `istNacht`, `nachtStart`, `nachtEnde` (Ende = Beginn Termin „Morgen Routine“, sonst `CONFIG.nacht.bis`).
 - Strom-Automatik: `stromStart`, `pruefeStrom` (Ladekabel 2 min ab = abwesend → schwarz, keine Abrufe; Fully schaltet Display aus).
 - Schnee: `schneePruefen`/`schneeRahmen` (Canvas `#schnee` hinter allem, nur in den Monaten `CONFIG.schnee.monate` (Dez–Feb), Schalter im Zahnrad `EINST.schnee`; pausiert bei Abwesenheit/Editor, nachts nie).
-- `pruefeUpdate` – Selbst-Update über `version`.
+- Standort: `ortCfg()` (Zahnrad „Standort“ oder Link `#ort=Name,Breite,Länge`; `CONFIG.ort` ist nur Platzhalter). Sicherung: `sicherungExport`/`sicherungImport` (Zahnrad). Zahnrad-Abschnitte werden per `gruppen()` zu `<details>`. `EINST.ruhig` (Ruhige Anzeige: keine Animationen/Schnee), `akkuLeer` (Schnee aus unter 20 % ohne Kabel); bei `abwesend` gelten keine Animationen.
+- `pruefeUpdate` – Selbst-Update über `app-version` in `index.html`.
 - Zahnrad/Editor: `oeffnePanel`, `uebernehmen`, `fuelleModiListen`, `speichereModus`, Drag & Drop (`zugEnde`, `fertigGezogen`, `fingerHoch`).
 - Texte am Ende: `ZITATE`, `MOTIVATION`, `KOMPLIMENTE`, `DANK_HINWEISE`, `POSITIV_HINWEISE` (`desTages` wählt täglich ohne Wiederholung). Zitate nur mit sicherer Zuordnung.
 
@@ -49,5 +50,4 @@ Live: https://strider5151.github.io/amoleddash/ · Repo **öffentlich** (GitHub 
 - Einrichtungs-Link für Kalender: `…/amoleddash/#kal=<Adresse>&token=<Token>` (Fragment geht nicht an den Server, wird sofort entfernt).
 
 ## Offen
-- Persönliche Werte aus `index.html` herausnehmen (Ort in `CONFIG.ort`, Modus-Name in `CONFIG.profile`) und über Zahnrad/Einrichtungs-Link setzen, ohne die Befehlskette zu brechen.
 - Layouts feinjustieren. Später optional Home Assistant als Datenquelle.

@@ -70,7 +70,6 @@ body.zeiger{cursor:default}
 .fz-frei{color:var(--ok)}
 .fz-stau{color:var(--warn)}
 .fz-dicht{color:var(--alarm)}
-.fz-info{font-size:clamp(13px,3.6vmin,24px);color:var(--faint);max-width:44vw}
 
 /* Wetter */
 .w-jetzt{display:flex;align-items:center;gap:2.4vmin}
@@ -97,7 +96,6 @@ body.zeiger{cursor:default}
 .t-zeit small{font-size:.5em;letter-spacing:.08em;color:var(--faint);margin-right:.5em}
 .t-titel.erster{color:var(--text)}
 .t-zeit.erster{color:var(--akzent)}
-.t-leer{color:var(--faint);font-size:clamp(14px,4vmin,28px)}
 
 /* Unten: Fehlerbalken (bis ¼ der Höhe) und darüber das Losfahren-Overlay (halbtransparent, über jeder Seite) */
 #unten{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
@@ -194,9 +192,6 @@ body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .wd-z u{text-decoration:none;font-size:.5em;color:var(--dim);font-weight:400}
 .ic{width:.5em;height:.5em;flex:none}
 .ic-t{color:#ff9d4d}.ic-w{color:#9ad0ff}.ic-d{color:#4fa3f7}.ic-s{color:#f7b733}
-.wd-sonne{grid-column:1/-1;justify-content:center;gap:.2em}
-.wd-sonne span{display:flex;align-items:center;gap:.1em}
-.wd-sonne i{font-style:normal;color:var(--dim);font-size:.5em}
 .gh{display:flex;flex-direction:column;gap:.1em;align-items:flex-start}
 .gh div{display:flex;align-items:center;gap:.15em}
 .gh .ic{width:.55em;height:.55em}

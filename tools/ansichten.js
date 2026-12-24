@@ -37,6 +37,10 @@ const { chromium } = require('playwright'); const fs = require('fs');
   await Promise.all([q.waitForEvent('load'), q.evaluate(() => { location.hash = '#ort=Neu,51.5,8.5'; })]); await q.waitForTimeout(300);
   pruefe('Standort-Link in offener Seite', await q.evaluate(() => [EINST.ort && EINST.ort.lat, location.hash]), [51.5, '']);
   pruefe('Befehl', await q.evaluate(() => { befehl('dash-ps5'); return aktiverModusId(); }), 'ps5');
+  pruefe('PS5: nur Uhr, kein Schnee', await q.evaluate(() => { EINST.modus = null; EINST.schnee = true; DATEN.fehler.wetter = 'x'; FEHLER_SEIT.wetter = 1; zeichneAlles();
+    return [schneeAn(), SCHNEE.lauf, $('#unten').textContent, $('#k-seite').innerText.replace(/\s/g, ''), getComputedStyle($('#k-kopf')).display]; }), [true, false, '', await q.evaluate(() => hm(new Date())), 'none']);
+  await q.screenshot({ path: 'bilder/ps5.png' });
+  pruefe('Danach wieder Schnee', await q.evaluate(() => { befehl('dash-standard'); return SCHNEE.lauf; }), true);
   await b.close();
   if (fehler.length) { console.error('FEHLER:', fehler); process.exit(1); }
   console.log('Ansichten und Rückfall-Tests ok');

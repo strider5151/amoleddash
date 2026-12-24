@@ -167,7 +167,7 @@ function zeichneModule(){
 }
 /* Unten: Fehlerbalken und (morgens im Arbeitsmodus) Losfahren-Overlay */
 function zeichneBand(){
-  const alle = sichtbareFehler(), e = alle[0];
+  const alle = profilDef().nurUhr ? [] : sichtbareFehler(), e = alle[0];
   const fh = e ? `<div class="b-fehler"><b>${esc(e.titel)}${alle.length > 1 ? ' · +' + (alle.length - 1) + ' weitere (Zahnrad)' : ''}</b><span>${esc(e.hinweis)}</span></div>` : '';
   const st = losfahrStreifen();
   const html = (st ? `<div class="b-los ${st.klasse}">${st.html}</div>` : '') + fh;

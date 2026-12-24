@@ -38,11 +38,12 @@ Alle `js/`-Dateien teilen sich einen globalen Raum; Reihenfolge der Einbindung i
 - **Befehle** kommen über Sprachassistent → MacroDroid → Fully; **unverschlüsselte `?b=`-Adresse**, Präfix `dash-`. Karussell-Position übersteht das Neuladen (`merkePos`).
 - **Neue Karussell-Seite:** `SEITEN`, `CONFIG.karussell.seiten`, `CONFIG.inhalte`, `profile`, `SEITEN_NAMEN` und die ID in der Migration `EINST.seitenMig`. Reihenfolge am Ende immer foto, bild, uebersicht. Feste Breiten vermeiden (blockieren `passeSeite`), `min-width` nutzen.
 - **Losfahren** = Arbeitsbeginn − Puffer − aufgerundet(Fahrzeit + Fußweg); ohne Fahrzeit gilt „Zur Arbeit fahren“. Overlay nur im Modus Arbeit im Fahrtfenster, nicht nachts und nicht, wo Losfahren schon steht.
-- **Schlafen gehen** = nächste „Morgen Routine“ − 7,5 h, nicht vor Urlaubstagen. **Nacht** endet mit „Morgen Routine“. `ps5` ohne Nachtmodus. `woche` nur Sonntagabend im Modus Arbeit.
+- **Schlafen gehen** = nächste „Morgen Routine“ − 7,5 h, nicht vor Urlaubstagen. **Nacht** endet mit „Morgen Routine“. `ps5` (`nurUhr`): nur die Uhr, kein Schnee, kein Fehlerbalken, kein Nachtmodus. `woche` nur Sonntagabend im Modus Arbeit.
 - **Fehler** erscheinen nach 3 min als Balken; neue Fehlertexte in `fehlerInfo`.
 - **Abwesend** (Ladekabel 2 min ab): schwarz, keine Abrufe, keine Animationen.
 - **Standort** nur auf dem Gerät: Zahnrad oder Link `#ort=Name,Breite,Länge`; Kalender: `#kal=<Adresse>&token=<Token>`.
 - Gerätespeicher heißt immer `opd.*.v1`; Namen nicht ändern.
 
 ## Offen
+- Aus dem Audit (v0.47), vorgemerkt, erst auf Zuruf: 1. Nacht kommt nur bei Schalter „Auto“, nach `dash-uhr` oder `dash-nacht` + `dash-morgen` bleibt es hell · 2. `woche` erscheint sonntags nie, weil da Modus Standard gilt · 3. Losfahren-Overlay überlappt Text (eigener Streifen unten?) · 4. Neuladen ohne Internet leert Wetter/Termine (letzte Daten merken) · 6. „Ruhige Anzeige“ stoppt `animate()` im Karussell nicht · 7. Nebentexte zu klein (14–26 px) · 8. Pixel-Shift zu gering · 9. Zahnrad: kleine Häkchen, fehlende Beschriftungen.
 - Handy-Übersicht morgens fürs Haupt-Handy (`?b=handy`, geplant). Später optional Home Assistant.

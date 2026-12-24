@@ -3,13 +3,13 @@
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.47.0 · 22.12.2026',
+  version: '0.48.0 · 24.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.48.0', titel: 'PS5: nur die Uhr', text: 'Ohne Schnee und Zusätze; „Schlafen gehen in“ im Zahnrad zuschaltbar', sim: { modus: 'ps5', seite: 'ps5' } },
     { v: '0.47.0', titel: 'Woche: mehrtägiger Urlaub', text: 'Urlaub steht jetzt an jedem Tag, nicht nur am ersten', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
     { v: '0.46.0', titel: 'Übersicht: Uhr und Wetter größer', text: 'Ohne Module unten füllen Wetter und Uhr die Breite', sim: { modus: 'urlaub', seite: 'uebersicht' } },
-    { v: '0.45.0', titel: 'Losfahren-Overlay unten rechts', text: 'Zwei Zeilen; entfällt, wo Losfahren schon zu sehen ist', sim: { modus: 'arbeit', fenster: true, seite: 'uhr' } },
   ],
   ort: { name: 'Berlin', lat: 52.52, lon: 13.405, tz: 'Europe/Berlin' },   // nur Platzhalter; echter Standort im Zahnrad oder per Link #ort=Name,Breite,Länge
 
@@ -49,7 +49,7 @@ const CONFIG = {
     positiv:    { name: 'Was war heute positiv?', an: true, abends: true },
     kompliment: { name: 'Kompliment', an: true, abends: true },
     schlafen:   { name: 'Schlafen gehen in', an: true, abends: true },
-    ps5:        { name: 'PS5 (Uhr + Schlafen gehen)', an: true },
+    ps5:        { name: 'PS5 (nur Uhr)', an: true },
     bild:       { name: 'Bild (Meme, Katze, Gaming)', an: true },
     foto:       { name: 'Eigenes Foto', an: true },
     woche:      { name: 'Wochenübersicht Mo–Fr (Sonntagabend)', an: true },
@@ -66,7 +66,7 @@ const CONFIG = {
     standard: { name: 'Standard', seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'schlafen', 'countdown', 'foto', 'bild', 'uebersicht'] },
     arbeit:   { name: 'Arbeit',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'fahrzeit', 'zitat', 'schlafen', 'woche', 'countdown', 'foto', 'bild', 'uebersicht'] },
     rahmen:   { name: 'Bilderrahmen', seiten: ['rahmen'] },   // Vollbild-Bilder im Wechsel; nachts gilt der normale Nachtmodus (nur Uhr)
-    ps5:      { name: 'PS5',      seiten: ['ps5'], keineNacht: true },   // statisch: große Uhr + Schlafen gehen in, kein Karussell, kein Nachtmodus
+    ps5:      { name: 'PS5',      seiten: ['ps5'], keineNacht: true, nurUhr: true },   // nur die Uhr auf Schwarz: kein Schnee, keine Kopfzeile, kein Fehlerbalken, kein Nachtmodus
     eigen:    { name: 'Eigen',    seiten: ['uhr', 'wetter', 'zitat'] },
     urlaub:   { name: 'Urlaub',   seiten: ['uhr', 'wetter', 'termine', 'abfahrt', 'zitat', 'motivation', 'dank', 'positiv', 'kompliment', 'countdown', 'foto', 'bild', 'uebersicht'],
                 datum: false, termineHeute: true, aufstehenNur: true },

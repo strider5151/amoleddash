@@ -106,7 +106,7 @@ function abfahrtInfo(opt){
 }
 
 /* Schlafenszeit zur nächsten Routine; null = keine Routine bekannt oder Fenster vorbei */
-function schlafCfg(){ const e = EINST.schlaf || {}; return { stunden: e.stunden ?? CONFIG.schlafen.stunden, fensterMin: e.fenster ?? CONFIG.schlafen.fensterMin }; }
+function schlafCfg(){ const e = EINST.schlaf || {}; return { stunden: e.stunden ?? CONFIG.schlafen.stunden, fensterMin: e.fenster ?? CONFIG.schlafen.fensterMin, ps5: !!e.ps5 }; }
 /* Wochenübersicht: Montag bis Freitag der kommenden Woche, nur am Sonntagabend (Apps Script liefert `woche`) */
 const WOCHE_INTERN = ['morgen routine', 'zur arbeit fahren', 'schlafen gehen!', 'schlafen gehen'];
 function wochenTage(){

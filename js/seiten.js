@@ -120,9 +120,9 @@ const SEITEN = {
     const w = rahmenWahl();
     return w.length ? { h: folie(bildHtml(w)), bild: true, art: 'rahmen' } : SEITEN.uhr();
   },
-  /* PS5-Modus: eine feste Ansicht (große Uhr, darunter „Schlafen gehen in …“) */
+  /* PS5-Modus: nur die große Uhr; „Schlafen gehen in …“ darunter ist im Zahnrad zuschaltbar */
   ps5(){
-    const n = new Date(), i = schlafInfo();
+    const n = new Date(), i = schlafCfg().ps5 ? schlafInfo() : null;
     const z = !i ? '' : i.rest <= 0 ? `Schlafen gehen: <b>jetzt</b>` : `Schlafen gehen in <b>${i.rest < 60 ? i.rest + ' Min' : Math.floor(i.rest / 60) + ':' + zwei(i.rest % 60) + ' Std'}</b> · ${hm(i.zeit)}`;
     return folie(`<div class="uz"><span>${zwei(n.getHours())}</span><i>:</i><span>${zwei(n.getMinutes())}</span></div>`
       + (z ? `<div class="ps5-s ab-o ${i.klasse}">${z}</div>` : ''));

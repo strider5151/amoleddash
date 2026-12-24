@@ -146,7 +146,7 @@ body.k-uebersicht #k-flaeche,body.k-uebersicht #k-kopf{display:none}   /* Übers
 body.k-kopf-weg #k-kopf{visibility:hidden}
 #k-kopf .akku{font-size:7vmin}
 #k-uhr{margin-left:auto;font-size:9vmin;font-weight:400;line-height:1;letter-spacing:.02em}
-body.k-qr #k-kopf,body.k-bild #k-kopf{display:none}
+body.k-qr #k-kopf,body.k-bild #k-kopf,body.nur-uhr #k-kopf{display:none}
 body.k-bild #k-seite{left:0;top:0;transform:none;width:100%!important;height:100%}
 body.k-bild .k-fit,body.k-bild .k-in{height:100%}
 .bild-r{display:flex;gap:2vmin;width:100%;height:100%}

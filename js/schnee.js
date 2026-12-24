@@ -55,7 +55,7 @@ function schneeRahmen(ts){
   x.globalAlpha = 1;
 }
 function schneePruefen(){
-  const soll = schneeAn() && !document.body.classList.contains('abwesend') && !document.body.classList.contains('nacht') && !imEditor();
+  const soll = schneeAn() && !profilDef().nurUhr && !document.body.classList.contains('abwesend') && !document.body.classList.contains('nacht') && !imEditor();
   if (soll === SCHNEE.lauf) return;
   if (soll) {
     if (!SCHNEE.c) {

@@ -89,6 +89,7 @@ function zeichneKarussell(){
   }
   const cur = folge[k];
   document.body.classList.toggle('k-uebersicht', !!cur.uebersicht);
+  document.body.classList.toggle('nur-uhr', !!profilDef().nurUhr);
   document.body.classList.toggle('k-bild', !!cur.bild);
   if (BILD.art !== (cur.art || null)) { if (BILD.art === 'bild') BILD.wahl = null; if (BILD.art === 'foto') FOTO.wahl = null; BILD.art = cur.art || null; }   // nach dem Bild beim nächsten Mal neues wählen
   document.body.classList.toggle('k-qr', !!cur.qr);        // QR-Code im Vollbild ohne Kopfzeile

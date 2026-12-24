@@ -30,7 +30,7 @@ function fuelleFehler(){
     return `<div class="cd-k"><span>${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}. ${hm(d)} · ${esc(i.titel)}<br><small>${esc(i.hinweis)}</small></span></div>`; }).join('') : '<p class="hinweis">Keine Fehler seit dem letzten Löschen.</p>';
 }
 $('#fehlerWeg').addEventListener('click', () => { EINST.fehlerLog = []; schreibEinst(EINST); fuelleFehler(); });
-function fuelleSchlafen(){ const c = schlafCfg(); $('#eSchlStd').value = c.stunden; $('#eSchlFenster').value = c.fensterMin; }
+function fuelleSchlafen(){ const c = schlafCfg(); $('#eSchlStd').value = c.stunden; $('#eSchlFenster').value = c.fensterMin; $('#eSchlPs5').checked = c.ps5; }
 function fuelleSpaetest(){
   const c = spaetestCfg();
   $('#eSpAn').checked = c.an; $('#eSpFuss').value = c.fussMin; $('#eSpPuffer').value = c.pufferMin; $('#eSpRunden').value = String(c.rundenMin);
@@ -161,7 +161,7 @@ function uebernehmen(){
     if (bildKey() !== alt) { BILD.pool = null; BILD.wahl = null; BILD.versuch = 0; try { localStorage.removeItem(BILD_SPEICHER); } catch(e) {} } }
   EINST.rahmen = { foto: $('#eRFoto').checked, bild: $('#eRBild').checked, sek: Number($('#eRSek').value) || 60 }; RAHMEN.wahl = null;
   EINST.streifen = $('#eStreifen').checked; uebernehmeDev();
-  EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)) };
+  EINST.schlaf = { stunden: Math.min(12, Math.max(4, Number($('#eSchlStd').value) || CONFIG.schlafen.stunden)), fenster: Math.min(180, Math.max(5, Number($('#eSchlFenster').value) || CONFIG.schlafen.fensterMin)), ps5: $('#eSchlPs5').checked };
   EINST.sp = { an: $('#eSpAn').checked, fuss: Math.max(0, Number($('#eSpFuss').value) || 0), puffer: Math.max(0, Number($('#eSpPuffer').value) || 0), runden: Number($('#eSpRunden').value) };
   EINST.cdEvents = cdLese('#cdEvents'); EINST.cdUrlaube = cdLese('#cdUrlaubeEigen');
   EINST.cdEvent = $('#eCdEvent').checked; EINST.cdUrlaub = $('#eCdUrlaub').checked;
@@ -196,7 +196,7 @@ $('#speichern').addEventListener('click', () => { uebernehmen(); ladeWennWartet(
 /* ---------- Modi verwalten (Arbeitskopie bis „Speichern“) ---------- */
 let modiEntwurf = {}, modiAktuell = 'standard';
 const SEITEN_NAMEN = { uhr: 'Uhr', wetter: 'Wetter', termine: 'Termine', abfahrt: 'Aufstehen / Losfahren', fahrzeit: 'Fahrzeit', zitat: 'Zitat des Tages (mit QR-Code)',
-  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (Uhr + Schlafen gehen)', bild: 'Bild (Meme, Katze, Gaming)', foto: 'Eigenes Foto', woche: 'Wochenübersicht Mo–Fr (Sonntagabend)', rahmen: 'Bilderrahmen', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
+  motivation: 'Motivation', dank: 'Wofür bin ich heute dankbar?', positiv: 'Was war heute positiv?', kompliment: 'Kompliment', schlafen: 'Schlafen gehen in', ps5: 'PS5 (nur Uhr)', bild: 'Bild (Meme, Katze, Gaming)', foto: 'Eigenes Foto', woche: 'Wochenübersicht Mo–Fr (Sonntagabend)', rahmen: 'Bilderrahmen', countdown: 'Countdown', uebersicht: 'Übersicht (alle Module)' };
 function fuelleModiListen(){
   const opt = (id, m) => `<option value="${id}">${esc(m.name)}</option>`;
   $('#mModus').innerHTML = Object.entries(modiEntwurf).map(([id, m]) => opt(id, m)).join(''); $('#mModus').value = modiAktuell;

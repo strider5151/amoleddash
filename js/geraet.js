@@ -131,6 +131,7 @@ function ruhigPruefen(){ document.body.classList.toggle('ruhig', !!EINST.ruhig);
 const SICHERUNG_OHNE = ['dev', 'fehlerLog', 'letzterBefehl', 'abwTest', 'fern'];   // fern: Kopplung gilt je Gerät
 function sicherungExport(){
   const o = Object.assign({}, EINST); SICHERUNG_OHNE.forEach(k => delete o[k]);
+  o.url = kalUrl();                                   // auch die Standard-Adresse mitnehmen (Umzug auf ein anderes Gerät)
   const a = document.createElement('a'), d = new Date();
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ amoleddash: 1, einst: o }, null, 1)], { type: 'application/json' }));
   a.download = `amoleddash-sicherung-${d.getFullYear()}${zwei(d.getMonth() + 1)}${zwei(d.getDate())}.json`;

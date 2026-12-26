@@ -79,6 +79,7 @@ async function fernTest(b, seite, pruefe, fehler) {
   pruefe('PS5: nur Uhr, kein Schnee', await q.evaluate(() => { EINST.modus = null; EINST.schnee = true; DATEN.fehler.wetter = 'x'; FEHLER_SEIT.wetter = 1; zeichneAlles();
     return [schneeAn(), SCHNEE.lauf, $('#unten').textContent, $('#k-seite').innerText.replace(/\s/g, ''), getComputedStyle($('#k-kopf')).display]; }), [true, false, '', await q.evaluate(() => hm(new Date())), 'none']);
   await q.screenshot({ path: 'bilder/ps5.png' });
+  pruefe('Sicherung enthält die Kalender-Adresse', await q.evaluate(async () => { let b; const alt = URL.createObjectURL; URL.createObjectURL = x => { b = x; return 'blob:x'; }; const k = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = () => {}; EINST.url = ''; sicherungExport(); URL.createObjectURL = alt; HTMLAnchorElement.prototype.click = k; return JSON.parse(await b.text()).einst.url === CONFIG.kalender.url; }), true);
   pruefe('Danach wieder Schnee', await q.evaluate(() => { befehl('dash-standard'); return SCHNEE.lauf; }), true);
   await fernTest(b, seite, pruefe, fehler);
   await b.close();

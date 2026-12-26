@@ -87,10 +87,10 @@ dialog h2{margin:0 0 14px;font-size:21px;color:var(--text)}dialog button{width:1
   <button id="zuKnopf">Schließen</button>
 </dialog>
 
-<script src="js/funk.js?v=0.49.0"></script>
+<script src="js/funk.js?v=0.49.1"></script>
 <script>
 'use strict';
-const CONFIG = { version: '0.49.0', antwortSek: 7, standAlleSek: 30, speicher: 'opd.fern.v1' };
+const CONFIG = { version: '0.49.1', antwortSek: 7, standAlleSek: 30, speicher: 'opd.fern.v1' };
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let merk = {}; try { merk = JSON.parse(localStorage.getItem(CONFIG.speicher)) || {}; } catch(e) {}
 const merke = () => { try { localStorage.setItem(CONFIG.speicher, JSON.stringify(merk)); } catch(e) {} };

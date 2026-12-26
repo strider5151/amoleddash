@@ -128,7 +128,7 @@ window.addEventListener('online', () => { holeWetter(); holeTermine(); holeFahrt
 function ruhigPruefen(){ document.body.classList.toggle('ruhig', !!EINST.ruhig); }
 
 /* ---------- Sicherung: alle Einstellungen als Datei (enthält Token und Schlüssel: nicht weitergeben, nicht ins Repo) ---------- */
-const SICHERUNG_OHNE = ['dev', 'fehlerLog', 'letzterBefehl', 'abwTest'];
+const SICHERUNG_OHNE = ['dev', 'fehlerLog', 'letzterBefehl', 'abwTest', 'fern'];   // fern: Kopplung gilt je Gerät
 function sicherungExport(){
   const o = Object.assign({}, EINST); SICHERUNG_OHNE.forEach(k => delete o[k]);
   const a = document.createElement('a'), d = new Date();

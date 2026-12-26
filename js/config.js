@@ -3,13 +3,13 @@
    CONFIG – alles, was du selbst anpassen willst
    ===================================================================== */
 const CONFIG = {
-  version: '0.48.0 · 24.12.2026',
+  version: '0.49.0 · 26.12.2026',
   // Letzte Änderungen für den Entwickler-Modus (Zahnrad ganz oben). Neueste zuerst, die letzten 3 werden gezeigt.
   // sim = Vorschau, die nur lokal und zeitlich begrenzt gilt (modus, fenster = Losfahr-Zeitfenster, woche = Sonntagabend, fehler, seite)
   aenderungen: [
+    { v: '0.49.0', titel: 'Fernbedienung fürs Haupthandy', text: 'Zahnrad → Fernbedienung: QR-Code scannen, dann Modus, Ansicht und Seiten vom Handy schalten', sim: {} },
     { v: '0.48.0', titel: 'PS5: nur die Uhr', text: 'Ohne Schnee und Zusätze; „Schlafen gehen in“ im Zahnrad zuschaltbar', sim: { modus: 'ps5', seite: 'ps5' } },
     { v: '0.47.0', titel: 'Woche: mehrtägiger Urlaub', text: 'Urlaub steht jetzt an jedem Tag, nicht nur am ersten', sim: { modus: 'arbeit', woche: true, seite: 'woche' } },
-    { v: '0.46.0', titel: 'Übersicht: Uhr und Wetter größer', text: 'Ohne Module unten füllen Wetter und Uhr die Breite', sim: { modus: 'urlaub', seite: 'uebersicht' } },
   ],
   ort: { name: 'Berlin', lat: 52.52, lon: 13.405, tz: 'Europe/Berlin' },   // nur Platzhalter; echter Standort im Zahnrad oder per Link #ort=Name,Breite,Länge
 

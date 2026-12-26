@@ -4,7 +4,7 @@ const SPEICHER = 'opd.einst.v1';
 function ladeEinst(){ try { return JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch(e){ return {}; } }
 function schreibEinst(o){ try { localStorage.setItem(SPEICHER, JSON.stringify(o)); } catch(e){} }
 const EINST = Object.assign({ url:'', token:'', pixel:null, sek:null, qr:null, modus:null, takt:null, tag:null, v16:false, v28:false, abwTest:false, urlaubAn:{}, urlaubKey:null,
-  strom:null, tomtom:'', start:'', ziel:'', layout:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, nachtAus:0, zufall:false, letzterBefehl:null,
+  strom:null, tomtom:'', start:'', ziel:'', layout:{}, modi:{}, hand:null, handT:0, handOffen:false, zuletztModus:null, fest:null, nachtAus:0, zufall:false, letzterBefehl:null, fern:null,
   ort:null, ruhig:false, schneeAkku:true, cdEvents:[], cdUrlaube:[], fehlerLog:[], dev:null, streifen:true, bild:null, bildGesehen:[], rahmen:null, schlaf:null, seitenMig:[], schnee:null, sp:null, cdEvent:true, cdUrlaub:true }, ladeEinst());
 /* v0.22: alter Modus-Zustand (Urlaub-Schalter, Profil) wird durch EINST.hand ersetzt */
 if (!EINST.v28) { if (EINST.hand) EINST.hand.key = null; EINST.v28 = true; schreibEinst(EINST); }   // v0.28: alte Handwahl läuft nicht mehr bei Kalenderwechsel ab

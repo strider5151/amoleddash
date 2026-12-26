@@ -138,7 +138,8 @@ function platziereModule(){
   $('#leiste').dataset.p = ['ul','ml','um'].find(p => !belegt.has(p)) || 'mm';
 }
 function zeichneAlles(){
-  if (pruefeStrom()) { schneePruefen(); return; }            // abwesend: nichts zeichnen, Schnee aus
+  const abw = pruefeStrom(); fernPruefen();
+  if (abw) { schneePruefen(); return; }            // abwesend: nichts zeichnen, Schnee aus
   ruhigPruefen();
   devDaten();
   pruefeUrlaub();

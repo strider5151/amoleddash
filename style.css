@@ -282,6 +282,8 @@ body.editor #bedienung{display:none}
   border-radius:16px;padding:20px 18px;color:#e9e4da;width:calc(100% - 32px)}
 .p-box h2{font-size:20px;font-weight:500;margin-bottom:4px}
 .p-box .ver{font-size:13px;color:#8a857c;margin-bottom:14px}
+#fernBild svg{display:block;width:min(300px,72vh,100%);height:auto;margin:14px 0 4px}
+.fern-stand{font-size:16px;margin-top:10px}
 .gruppe{border-top:1px solid #1c1b18}
 .gruppe>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .gruppe>summary::-webkit-details-marker{display:none}
